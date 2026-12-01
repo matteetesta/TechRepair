@@ -11124,7 +11124,7 @@
 																						"$ref": "38e8C2X9/yQ4X5GVPM2s"
 																					},
 																					"edgePosition": 1,
-																					"text": " / registraPagamento(10,00, DIAGNOSI_INIZIALE)"
+																					"text": " / registraPagamento(10,00, DIAGNOSI_INIZIALE, oggi)"
 																				},
 																				{
 																					"_type": "EdgeLabelView",
@@ -14000,7 +14000,7 @@
 																					"_parent": {
 																						"$ref": "SiHkurjt69jPm+lKK6aZ"
 																					},
-																					"name": "registraPagamento(10,00, DIAGNOSI_INIZIALE)"
+																					"name": "registraPagamento(10,00, DIAGNOSI_INIZIALE, oggi)"
 																				}
 																			]
 																		},
@@ -55273,7 +55273,7 @@
 			"_parent": {
 				"$ref": "EzHLmMMeQnasithhieRG"
 			},
-			"name": "Collaboration1",
+			"name": "sequenceDiagrams",
 			"ownedElements": [
 				{
 					"_type": "UMLInteraction",
@@ -55281,7 +55281,7 @@
 					"_parent": {
 						"$ref": "AAAAAAGiMXujTWZaVjc="
 					},
-					"name": "Interaction1",
+					"name": "accettazione",
 					"ownedElements": [
 						{
 							"_type": "UMLSequenceDiagram",
@@ -55289,7 +55289,7 @@
 							"_parent": {
 								"$ref": "AAAAAAGiMXujTmZb/vU="
 							},
-							"name": "sequence1_accettazione",
+							"name": "sequenceAccettazione",
 							"ownedViews": [
 								{
 									"_type": "UMLFrameView",
@@ -60606,7 +60606,7 @@
 													"top": 47,
 													"width": 201.5087890625,
 													"height": 13,
-													"text": "scehdaService: SchedaService"
+													"text": "schedaService: SchedaService"
 												},
 												{
 													"_type": "LabelView",
@@ -62110,7 +62110,7 @@
 												"$ref": "AAAAAAGiMa4zM221Q3k="
 											},
 											"edgePosition": 1,
-											"text": "45 : SchedaDispositivo(dispositivo,guastoDichiarato,oggi)"
+											"text": "45 : SchedaRiparazione(dispositivo, guastoDichiarato, oggi)"
 										},
 										{
 											"_type": "EdgeLabelView",
@@ -62450,7 +62450,7 @@
 												"$ref": "AAAAAAGiMbIh624ZqFg="
 											},
 											"edgePosition": 1,
-											"text": "47 : registraPagamento(10,00, DIAGNOSI_INIZIALE)"
+											"text": "47 : registraPagamento(10,00, DIAGNOSI_INIZIALE, oggi)"
 										},
 										{
 											"_type": "EdgeLabelView",
@@ -62561,7 +62561,7 @@
 												"$ref": "AAAAAAGiMbLx9m5V6CY="
 											},
 											"edgePosition": 1,
-											"text": "48 : Pagamento(10,00, DIAGNOSI_INIZIALE)"
+											"text": "48 : Pagamento(10,00, DIAGNOSI_INIZIALE, oggi)"
 										},
 										{
 											"_type": "EdgeLabelView",
@@ -62797,7 +62797,7 @@
 													"top": 47,
 													"width": 176.88623046875,
 													"height": 13,
-													"text": "scheda: SchedaRepository"
+													"text": "schede: SchedaRepository"
 												},
 												{
 													"_type": "LabelView",
@@ -64051,7 +64051,7 @@
 							"_parent": {
 								"$ref": "AAAAAAGiMXujTmZb/vU="
 							},
-							"name": "DatiNOnValidiException",
+							"name": "DatiNonValidiException",
 							"source": {
 								"$ref": "AAAAAAGiMX7ZLWdTIqs="
 							},
@@ -64066,7 +64066,7 @@
 							"_parent": {
 								"$ref": "AAAAAAGiMXujTmZb/vU="
 							},
-							"name": "errore: seriale già registrato",
+							"name": "errore: dati non validi o seriale già registrato",
 							"source": {
 								"$ref": "AAAAAAGiMX508mcwAiQ="
 							},
@@ -64230,7 +64230,7 @@
 							"_parent": {
 								"$ref": "AAAAAAGiMXujTmZb/vU="
 							},
-							"name": "haSchedaAttiva():Boolean",
+							"name": "haSchedaAttiva",
 							"source": {
 								"$ref": "AAAAAAGiMaC/DGxZ7AI="
 							},
@@ -64320,14 +64320,15 @@
 							"_parent": {
 								"$ref": "AAAAAAGiMXujTmZb/vU="
 							},
-							"name": "SchedaDispositivo(dispositivo,guastoDichiarato,oggi)",
+							"name": "SchedaRiparazione",
 							"source": {
 								"$ref": "AAAAAAGiMaC/DGxZ7AI="
 							},
 							"target": {
 								"$ref": "AAAAAAGiMa4y2m2WHSM="
 							},
-							"messageSort": "createMessage"
+							"messageSort": "createMessage",
+							"arguments": "dispositivo, guastoDichiarato, oggi"
 						},
 						{
 							"_type": "UMLMessage",
@@ -64373,7 +64374,7 @@
 								"$ref": "AAAAAAGiMbLxkm42v9o="
 							},
 							"messageSort": "createMessage",
-							"arguments": "10,00, DIAGNOSI_INIZIALE"
+							"arguments": "10,00, DIAGNOSI_INIZIALE, oggi"
 						},
 						{
 							"_type": "UMLMessage",
@@ -64599,7 +64600,7 @@
 							"_parent": {
 								"$ref": "AAAAAAGiMXujTmZb/vU="
 							},
-							"name": "scehdaService",
+							"name": "schedaService",
 							"represent": {
 								"$ref": "AAAAAAGiMaC/DGxYEJU="
 							},
@@ -64635,7 +64636,7 @@
 							"_parent": {
 								"$ref": "AAAAAAGiMXujTmZb/vU="
 							},
-							"name": "scheda",
+							"name": "schede",
 							"represent": {
 								"$ref": "AAAAAAGiMbWOrG6OE6k="
 							},
@@ -64851,7 +64852,9 @@
 						"$ref": "AAAAAAGiMXujTWZaVjc="
 					},
 					"name": "Role6",
-					"type": "Cliente"
+					"type": {
+						"$ref": "7cmAV0l9TOSFJSgf9bxp"
+					}
 				},
 				{
 					"_type": "UMLAttribute",
