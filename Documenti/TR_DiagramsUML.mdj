@@ -55462,9 +55462,9 @@
 											"font": "Arial;13;0",
 											"left": 119.72998046875,
 											"top": 916,
-											"width": 97.103515625,
+											"width": 94,
 											"height": 13,
-											"text": "stato dispositivo "
+											"text": "stato dispositivo"
 										},
 										{
 											"_type": "LabelView",
@@ -55765,9 +55765,9 @@
 											"font": "Arial;13;0",
 											"left": 131.72998046875,
 											"top": 579,
-											"width": 90.6162109375,
+											"width": 142,
 											"height": 13,
-											"text": "validazione dati"
+											"text": "validazione dati cliente"
 										},
 										{
 											"_type": "LabelView",
@@ -55900,9 +55900,9 @@
 											"font": "Arial;13;0",
 											"left": 131.72998046875,
 											"top": 1200,
-											"width": 90.6162109375,
+											"width": 160,
 											"height": 13,
-											"text": "validazione dati"
+											"text": "validazione dati dispositivo"
 										},
 										{
 											"_type": "LabelView",
@@ -64820,7 +64820,7 @@
 							"_parent": {
 								"$ref": "3jYlNSvZetmBa3Rzr4Be"
 							},
-							"name": "stato dispositivo ",
+							"name": "stato dispositivo",
 							"interactionOperator": "alt",
 							"operands": [
 								{
@@ -64829,7 +64829,7 @@
 									"_parent": {
 										"$ref": "JFS/Aga1tE4u+jamLx1n"
 									},
-									"name": "nuovo dispositivo ",
+									"name": "nuovo dispositivo",
 									"guard": "nuovo dispositivo"
 								},
 								{
@@ -64838,7 +64838,7 @@
 									"_parent": {
 										"$ref": "JFS/Aga1tE4u+jamLx1n"
 									},
-									"name": "già registrato ",
+									"name": "già registrato",
 									"guard": "dispositivo già registrato"
 								}
 							]
@@ -64887,7 +64887,7 @@
 							"_parent": {
 								"$ref": "3jYlNSvZetmBa3Rzr4Be"
 							},
-							"name": "validazione dati",
+							"name": "validazione dati cliente",
 							"interactionOperator": "alt",
 							"operands": [
 								{
@@ -64916,7 +64916,7 @@
 							"_parent": {
 								"$ref": "3jYlNSvZetmBa3Rzr4Be"
 							},
-							"name": "validazione dati",
+							"name": "validazione dati dispositivo",
 							"interactionOperator": "alt",
 							"operands": [
 								{
