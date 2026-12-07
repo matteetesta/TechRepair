@@ -1,6 +1,6 @@
 # Documento 2
 
-## 1. Introduzione
+## 1\. Introduzione
 
 Questo documento descrive come il team Tech Repair gestisce il progetto: processo iterativo e incrementale, Configuration Management su GitHub e organizzazione del team. È la prima versione, scritta nello sprint 1; i dati a consuntivo (ore effettive, statistiche di commit, PR e review, scostamenti dal piano) si aggiungono nello sprint 4.
 
@@ -16,7 +16,7 @@ Il Documento 2 dettaglia le regole già fissate nel Project Plan (Documento 1, v
 |1.1|19/11/2026|Correzione imprecisioni|
 |1.2|19/11/2026|Ruolo Configuration Manager e supporto, regola Critical Section fino al merge, micro-modifiche su main e pulizia formattazione|
 
-## 2. Software Life Cycle
+## 2\. Software Life Cycle
 
 Il team segue un processo iterativo e incrementale ispirato a Scrum: sprint a durata fissa, ciascuno legato a una milestone GitHub, in cui requisiti e modelli vengono raffinati a ogni iterazione. Il progetto è quasi completo il 4 gennaio 2027 e la consegna è fissata all'8 gennaio 2027.
 
@@ -78,7 +78,7 @@ Gli elementi del processo corrispondono a Scrum e Kanban:
 
 Il piano prevede inoltre un approccio MDA (Model-Driven Architecture) parziale. I requisiti e il modello del dominio del Documento 3 sono il livello più astratto (CIM, indipendente dal calcolo); il class diagram di design è il modello da cui StarUML genera una sola volta le classi Java; il resto, compresi i corpi dei metodi, si scrive a mano. Non è quindi un MDA completo: dopo la generazione la manutenzione avviene sul codice e non sul modello.
 
-## 3. Configuration Management
+## 3\. Configuration Management
 
 Tutto il lavoro passa da GitHub e, di norma, ogni modifica arriva su `main` tramite issue, pull request e review (salvo piccole modifiche gestite direttamente su `main` da Matteo Testa o Alessandro Benigni, come indicato nelle sezioni 3.2 e 3.3): così ogni scelta resta tracciata e si vede chi ha fatto cosa. La sezione segue lo schema del piano di gestione della configurazione del capitolo 4 del libro (standard IEEE 828): gestione, attività (identificazione, controllo, contabilità dello stato e audit, sezioni 3.2-3.7), calendario, risorse e manutenzione del piano.
 
@@ -171,7 +171,7 @@ Le attività di configurazione seguono il ritmo degli sprint:
 
 Questa sezione si aggiorna come ogni altro documento: una modifica nasce come issue e passa da una pull request (sezione 3.5). I documenti con tabella versioni in testa (Project Plan, Requisiti, questo documento) aggiungono una riga a ogni revisione, con data e modifiche; la storia di Git fa da storico fine. La consegna finale è un unico PDF diviso in capitoli con i sei documenti, con le immagini dei diagrammi UML esportate nel testo. Dopo la consegna si correggono eventuali errori, senza creare nuovi documenti né nuovi progetti Java.
 
-## 4. People management e organizzazione del team
+## 4\. People management e organizzazione del team
 
 Il team ha quattro persone, ciascuna con un'area di responsabilità, e lavora come una squadra agile senza gerarchia rigida: le decisioni si prendono per consenso e, se il consenso manca, decide il Project Manager motivando la scelta.
 
@@ -219,7 +219,7 @@ Ogni membro deve dare un contributo significativo. A fine progetto ciascuno valu
 
 Le statistiche si leggono insieme al registro ore e non diventano una misura di produttività.
 
-## 5. Dati a consuntivo
+## 5\. Dati a consuntivo
 
 Questa sezione si compila a fine progetto (sprint 4): le ore stimate vengono dal Project Plan, le altre colonne dal registro ore e dalle statistiche di GitHub.
 
@@ -231,7 +231,7 @@ La stima per ciascun membro è di 4 ore nello sprint 0 e 8 ore in ciascuno degli
 |-|-|-|-|-|-|-|-|
 |Sprint 0|12 ott - 9 nov|16|8.50|0|0|4.50|13|
 |Sprint 1|10 - 23 nov|32|10|9|6|10|35|
-|Sprint 2|24 nov - 7 dic|32||||||
+|Sprint 2|24 nov - 7 dic|32|8|9|8|10|35|
 |Sprint 3|8 - 21 dic|32||||||
 |Sprint 4|22 dic - 4 gen|32||||||
 |Sprint 5|5 - 8 gen|0||||||
