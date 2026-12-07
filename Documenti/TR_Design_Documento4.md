@@ -22,7 +22,7 @@ Quando la dipendenza è risolta, il riquadro si toglie e si aggiunge una riga al
 
 ### 1.1 Scopo
 
-Il Documento 4 descrive il design di Tech Repair: come i requisiti del Documento 3 diventano modelli UML, un'architettura software e un progetto di dettaglio da cui si genera e si completa il codice. Corrisponde ai work package WP3 (modellazione UML) e WP4 (architettura e design) del Project Plan. È destinato al team di sviluppo (implementazione e test) e ai docenti che valutano il progetto.
+Il Documento 4 descrive il design di Tech Repair: come i requisiti del Documento 3 diventano modelli UML, un'architettura software e un progetto di dettaglio da cui si genera e si completa il codice. Corrisponde ai work package WP3 (modellazione UML) e WP4 (architettura e design) del Project Plan. 
 
 ### 1.2 Struttura e riferimenti
 
@@ -50,7 +50,7 @@ Riferimenti: Documento 1 (Project Plan, versione 1.1.3), Documento 2 (Gestione d
 |4.5 Descrizione dei componenti (IEEE 1016)|Parziale|Decomposizione, dipendenze, interfacce e pre/postcondizioni dei servizi scritte; vista di dettaglio (schema del database e corpi dei metodi) in sprint 3-4|
 |4.6 Classi generate da StarUML|Scritta (codice generato, PR #43)|Aggiornare le modifiche manuali man mano che si scrivono i corpi dei metodi|
 |4.7 Tracciabilità|Scritta con le classi del modello|Colonna dei test dal Documento 5|
-|4.8 Verifica del design|Scritta, con esiti su tutti i diagrammi tranne il component|Niente (checklist del team; si integra solo se il corso ne fornisce una)|
+|4.8 Verifica del design|Scritta, con esiti su tutti i diagrammi tranne il component|Niente |
 
 ## 2. Modelling
 
@@ -959,4 +959,4 @@ Come previsto dal Project Plan (§9), il design si verifica con revisioni sistem
 * **Communication diagram (07/12/2026, issue #34):** 17 lifeline e 76 messaggi con numerazione gerarchica da 1 a 9.1.4, completa e senza duplicati; 64 messaggi su 76 legati a operazioni del class diagram (gli altri 12 sono azioni degli attori, creazioni e notifica); le 49 coppie (tipo, operazione) sono tutte presenti in `sequencePreventivo` e `sequenceOrdinePezzoRicambio`; stati e transizioni coerenti con la state machine (§2.6).
 * **Diagrammi non ancora pronti:** package e component (sprint 3).
 
-La checklist sopra è quella adottata dal team (Project Plan, §9) e vale per tutti i diagrammi del capitolo 2. Se il corso ne fornisce una ufficiale, si integra e si ripetono i controlli, senza cambiare gli esiti già verificati.
+La checklist sopra è quella adottata dal team (Project Plan, §9) e vale per tutti i diagrammi del capitolo 2. 
