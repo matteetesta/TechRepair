@@ -50,7 +50,7 @@ Riferimenti: Documento 1 (Project Plan, versione 1.1.3), Documento 2 (Gestione d
 |4.5 Descrizione dei componenti (IEEE 1016)|Parziale|Decomposizione, dipendenze, interfacce e pre/postcondizioni dei servizi scritte; vista di dettaglio (schema del database e corpi dei metodi) in sprint 3-4|
 |4.6 Classi generate da StarUML|Scritta (codice generato, PR #43)|Aggiornare le modifiche manuali man mano che si scrivono i corpi dei metodi|
 |4.7 Tracciabilità|Scritta con le classi del modello|Colonna dei test dal Documento 5|
-|4.8 Verifica del design|Scritta, con esiti su tutti i diagrammi tranne il component|Niente |
+|4.8 Verifica del design|Scritta, con esiti su tutti i diagrammi tranne package e component|Niente|
 
 ## 2. Modelling
 
@@ -305,7 +305,7 @@ Per lo scenario **pezzo non in magazzino** (scenario S2 del Documento 3, Parte A
 **Coerenza con gli altri modelli**
 
 * **Sequence diagram:** le 49 coppie (tipo del ricevente, operazione) del communication diagram compaiono tutte in `sequencePreventivo` o in `sequenceOrdinePezzoRicambio` (controllo automatico sul file `.mdj`). Una semplificazione: il passo 1.1.2 chiama `RicambioRepository.trovaPerCodice` direttamente, mentre il sequence passa dal metodo privato `PreventivoService.trovaRicambio`.
-* **Class diagram (§2.2):** 64 messaggi su 76 hanno il tag `operazione`, che punta all'operazione reale del class diagram di design. Gli altri 12 sono le 9 azioni degli attori, le 2 creazioni e la notifica Log4j, che non sono operazioni del modello.
+* **Class diagram (§2.2):** 64 messaggi su 76 hanno il tag `operazione`, che punta all'operazione reale del class diagram di design (inclusi i due costruttori di `VoceRicambio` e `OrdineAcquisto`). Gli altri 12 sono le 9 azioni degli attori, i 2 getter (`getPreventivo()` e `getSchedaAssociata()`, non modellati come operazioni nel class diagram) e la notifica Log4j.
 * **State machine (§2.3):** gli stati attraversati (IN_DIAGNOSI → IN_VERIFICA_MAGAZZINO → IN_DIAGNOSI → IN_ATTESA_APPROVAZIONE → IN_ATTESA_RICAMBI → IN_RIPARAZIONE) usano le transizioni 6, 7, 8, 10, 19, 21, 22 e 23.
 * **AD-03:** ogni servizio termina con `SchedaService.salva`, che delega a `SchedaRepository.salva` e salva in una sola transazione scheda, stati, preventivo, voci, ordine e giacenza e reperibilità dei ricambi coinvolti (nota del diagramma). Anche `cercaPerId` e `cercaPerStato` passano da `SchedaRepository`.
 
@@ -956,7 +956,7 @@ Come previsto dal Project Plan (§9), il design si verifica con revisioni sistem
 * **Sequence diagram (02/12/2026, PR #44):** quattro diagrammi completati ed esportati (`sequenceAccettazione`, `sequencePreventivo`, `sequenceConsegna`, `sequenceOrdinePezzoRicambio`); `0` errori di validazione StarUML (inclusi `UML002`), firme e visibilità verificate sulle 48 classi Java di `main`, flussi di eccezione coperti con `alt` e `break`, frame `sd` e spaziature verificati. Figure collegate in §2.4 (PR #44 fusa in `main`).
 * **Codice generato (28/11/2026):** 47 tipi su 47 coincidenti con il modello; sei `setId...` e tre `ricostruisci` come previsto; nessun ciclo tra package (§4.3); il package `persistenza` è vuoto e 190 metodi sono ancora da implementare. Da decidere: configurazione dei log (DA-06).
 * **Activity diagram (07/12/2026, issue #34):** nodo iniziale e finale presenti; tre corsie (Tecnico Riparatore, Sistema, Responsabile Magazzino); 12 decisioni con condizione su ogni arco; 27 transizioni su 29 della state machine disegnate (la 13 solo in nota, la 3 volutamente assente, DA-05, la 29 è il nodo finale); le tre notifiche Observer presenti; flussi di eccezione di RF-15 e RF-16 disegnati. Non disegnata la consegna in stato non ammesso (è nel sequence `sequenceConsegna`).
-* **Communication diagram (07/12/2026, issue #34):** 17 lifeline e 76 messaggi con numerazione gerarchica da 1 a 9.1.4, completa e senza duplicati; 64 messaggi su 76 legati a operazioni del class diagram (gli altri 12 sono azioni degli attori, creazioni e notifica); le 49 coppie (tipo, operazione) sono tutte presenti in `sequencePreventivo` e `sequenceOrdinePezzoRicambio`; stati e transizioni coerenti con la state machine (§2.6).
+* **Communication diagram (07/12/2026, issue #34):** 17 lifeline e 76 messaggi con numerazione gerarchica da 1 a 9.1.4, completa e senza duplicati; 64 messaggi su 76 legati a operazioni del class diagram (gli altri 12 sono le 9 azioni degli attori, i 2 getter non nel modello e la notifica Log4j); le 49 coppie (tipo, operazione) sono tutte presenti in `sequencePreventivo` e `sequenceOrdinePezzoRicambio`; stati e transizioni coerenti con la state machine (§2.6).
 * **Diagrammi non ancora pronti:** package e component (sprint 3).
 
 La checklist sopra è quella adottata dal team (Project Plan, §9) e vale per tutti i diagrammi del capitolo 2. 
