@@ -5,24 +5,25 @@
 |Versione|Data|Modifiche|
 |-|-|-|
 |0.1|22/11/2026|Prima bozza (sprint 2): struttura del documento, capitolo di architettura (stile, package preliminari, decisioni, viste, valutazione), impostazione del design e dei pattern; segnaposto per i diagrammi e per le parti che dipendono da modelli e codice non ancora pronti|
-|0.2|26/11/2026|Integrati class diagram di design e state machine dal file StarUML `TR_DiagramsUML.mdj`: sezioni 2.2 e 2.3 scritte; nomi dei package e dipendenze di §3.2 – §3.6 allineati al modello; §4.1 – §4.7 aggiornate con classi, operazioni, metriche calcolate dal modello ed elenco delle classi da generare; aggiunta AD-08; chiusa DA-02; aperte DA-04 e DA-05|
+|0.2|26/11/2026|Integrati class diagram di design e state machine dal file StarUML `TR\_DiagramsUML.mdj`: sezioni 2.2 e 2.3 scritte; nomi dei package e dipendenze di §3.2 – §3.6 allineati al modello; §4.1 – §4.7 aggiornate con classi, operazioni, metriche calcolate dal modello ed elenco delle classi da generare; aggiunta AD-08; chiusa DA-02; aperte DA-04 e DA-05|
 |0.3|28/11/2026|Integrati i dati del codice generato: §4.6 riscritta con commit e modifiche manuali reali; §3.3, §3.4 (AD-03 con SQLite; chiuse DA-01 e DA-03; aggiornata DA-04; aperta DA-06), §4.3 (confronto modello-codice), §4.4.1, §4.4.4 e §4.5 aggiornate; attivate le figure SVG di `Documenti/Immagini/` in §2.2, §2.3 e §4.4.4|
 |0.4|02/12/2026|Aggiornata §2.4 sui quattro sequence diagram completati sul branch dell'issue #31 (aggiunto §2.4.4 Ordina pezzo di ricambio, chiusa la nota di copertura, aggiunti frammenti `break`/`opt` e verifiche di coerenza); annotato in §2.3 l'allineamento di `riportaInBozza()` sulle transizioni 14–16; aggiunte precondizioni e postcondizioni dei servizi in §4.5.3; aggiornate §1.3, §4.7 e §4.8|
 |0.5|07/12/2026|Chiuso lo sprint 2: scritti §2.5 (activity diagram `activityOfficina`) e §2.6 (communication diagram `communicationPezzoNonInMagazzino`, scenario S2), con le figure SVG attivate; aggiornate §1.3, §3.4 (DA-05), §3.5, §4.7 e §4.8 (esito dei controlli su activity e communication; chiuso il riquadro sulla checklist)|
+|0.6|13/12/2026|Issue #49 (PR #56): chiuse DA-04 e DA-06; `App` spostata in `app` e struttura base di `cli` (`MenuPrincipale`, `MenuTecnico`, `MenuMagazzino`) nel codice, fuori dal modello StarUML; logger dedicato alle notifiche in `log4j2.xml`; aggiornate §1.3, §2.4, §2.7, §3.3, §3.4 (AD-05, DA-04, DA-06), §4.3, §4.5, §4.6 (nuovi commit) e §4.8|
 
 ## Come leggere questo documento
 
 Le parti scritte sono complete rispetto alle informazioni oggi disponibili (Documento 3, Specifica Logica e Funzionale, Project Plan). Le parti in attesa sono segnalate da un riquadro di questo tipo:
 
-> **DA COMPLETARE** · *Si aspetta:* che cosa manca · *Da:* issue o persona · *Quando:* sprint o data
+> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* che cosa manca · \*Da:\* issue o persona · \*Quando:\* sprint o data
 
 Quando la dipendenza è risolta, il riquadro si toglie e si aggiunge una riga alla tabella delle versioni. Le immagini dei diagrammi sono lasciate come commento HTML con il percorso atteso: basta togliere il commento quando il file SVG è in `Documenti/Immagini/`.
 
-## 1. Introduzione
+## 1\. Introduzione
 
 ### 1.1 Scopo
 
-Il Documento 4 descrive il design di Tech Repair: come i requisiti del Documento 3 diventano modelli UML, un'architettura software e un progetto di dettaglio da cui si genera e si completa il codice. Corrisponde ai work package WP3 (modellazione UML) e WP4 (architettura e design) del Project Plan. 
+Il Documento 4 descrive il design di Tech Repair: come i requisiti del Documento 3 diventano modelli UML, un'architettura software e un progetto di dettaglio da cui si genera e si completa il codice. Corrisponde ai work package WP3 (modellazione UML) e WP4 (architettura e design) del Project Plan.
 
 ### 1.2 Struttura e riferimenti
 
@@ -43,16 +44,16 @@ Riferimenti: Documento 1 (Project Plan, versione 1.1.3), Documento 2 (Gestione d
 |2.4 Sequence diagram|Scritta, con figure|Niente (PR #44 fusa in `main`)|
 |2.5 Activity diagram, 2.6 Communication o timing|Scritte, con figure|Niente (issue #34, PR #46 fusa in `main`)|
 |2.7 Package e component diagram|Parziale|Struttura dei package nel modello (§3.3); package diagram e component diagram da disegnare in sprint 3 (WP4)|
-|3.1 – 3.6 Architettura|Scritta, allineata al modello|Approvazione del team sui punti di §3.4 (in particolare DA-04, DA-05 e DA-06); verifica sul codice completo in sprint 4|
+|3.1 – 3.6 Architettura|Scritta, allineata al modello|Approvazione del team sui punti di §3.4 (in particolare DA-05); verifica sul codice completo in sprint 4|
 |4.1 – 4.2 Approccio, principi|Scritti|Niente|
 |4.3 Metriche|Parziale|WMC, A, Ca, Ce, I e NOC calcolati dal modello; A, Ca, Ce e I confrontati con il codice generato; le altre misure quando i corpi dei metodi sono scritti (sprint 4)|
 |4.4 Design pattern|Scritta, con figure|Niente|
 |4.5 Descrizione dei componenti (IEEE 1016)|Parziale|Decomposizione, dipendenze, interfacce e pre/postcondizioni dei servizi scritte; vista di dettaglio (schema del database e corpi dei metodi) in sprint 3-4|
-|4.6 Classi generate da StarUML|Scritta (codice generato, PR #43)|Aggiornare le modifiche manuali man mano che si scrivono i corpi dei metodi|
+|4.6 Classi generate da StarUML|Scritta (codice generato, PR #43; aggiornata con la PR #56)|Aggiornare le modifiche manuali man mano che si scrivono i corpi dei metodi|
 |4.7 Tracciabilità|Scritta con le classi del modello|Colonna dei test dal Documento 5|
 |4.8 Verifica del design|Scritta, con esiti su tutti i diagrammi tranne package e component|Niente|
 
-## 2. Modelling
+## 2\. Modelling
 
 I diagrammi sono realizzati con StarUML 5 nel file di progetto in `Documenti/` e esportati in SVG in `Documenti/Immagini/`. Questo capitolo contiene solo i diagrammi, con una riga di contesto, la fonte e le verifiche di coerenza. L'ordine di lavoro sul file `.mdj` segue la regola della Critical Section (Documento 2, §3.4): prima il class diagram di design, poi state machine, sequence, activity e communication, infine package e component diagram; la generazione del codice va per ultima.
 
@@ -62,7 +63,7 @@ Lo use case diagram (Documento 3, §4.1) e il class diagram del dominio (Documen
 
 ### 2.2 Class diagram di design
 
-Nel file `TR_DiagramsUML.mdj`, modello `design`, il class diagram di design è diviso in cinque diagrammi, per non avere una sola figura illeggibile. Estende il class diagram del dominio con operazioni, visibilità, classi di servizio, interfacce dei repository e i tre pattern (State, Strategy, Observer). Il package radice è `it.unibg.techrepair`. È il modello da cui StarUML ha generato una sola volta le classi Java (Documento 2, §2.6): la generazione è del 25/11/2026 (§4.6).
+Nel file `TR\_DiagramsUML.mdj`, modello `design`, il class diagram di design è diviso in cinque diagrammi, per non avere una sola figura illeggibile. Estende il class diagram del dominio con operazioni, visibilità, classi di servizio, interfacce dei repository e i tre pattern (State, Strategy, Observer). Il package radice è `it.unibg.techrepair`. È il modello da cui StarUML ha generato una sola volta le classi Java (Documento 2, §2.6): la generazione è del 25/11/2026 (§4.6).
 
 |Diagramma|Contenuto|
 |-|-|
@@ -72,15 +73,15 @@ Nel file `TR_DiagramsUML.mdj`, modello `design`, il class diagram di design è d
 |`classDiagramDesignStrategyObserver`|Pattern Strategy (interfaccia e tre strategie, con gli stati che le usano) e pattern Observer (`SchedaObserver`, `EventoScheda`, `NotificaClienteObserver`)|
 |`classDiagramDesignServizi`|I quattro servizi, le cinque interfacce dei repository, `ElementoNonTrovatoException` e le dipendenze da `Validatore`|
 
-![Class Diagram di Design – Entità](Immagini/classDiagramDesignEntita.svg)
+!\[Class Diagram di Design – Entità](Immagini/classDiagramDesignEntita.svg)
 
-![Class Diagram di Design – Enumerazioni, validatore, eccezioni](Immagini/classDiagramDesignEnumValidatoreEccezioni.svg)
+!\[Class Diagram di Design – Enumerazioni, validatore, eccezioni](Immagini/classDiagramDesignEnumValidatoreEccezioni.svg)
 
-![Class Diagram di Design – State](Immagini/classDiagramDesignState.svg)
+!\[Class Diagram di Design – State](Immagini/classDiagramDesignState.svg)
 
-![Class Diagram di Design – Strategy e Observer](Immagini/classDiagramDesignStrategyObserver.svg)
+!\[Class Diagram di Design – Strategy e Observer](Immagini/classDiagramDesignStrategyObserver.svg)
 
-![Class Diagram di Design – Servizi](Immagini/classDiagramDesignServizi.svg)
+!\[Class Diagram di Design – Servizi](Immagini/classDiagramDesignServizi.svg)
 
 **Contenuto del modello per package**
 
@@ -98,7 +99,7 @@ In totale 47 tipi e 209 operazioni (39 classi e interfacce con operazioni, più 
 **Verifiche di coerenza sul modello** (eseguite sul file del 26/11/2026, in parte con un controllo automatico sul file `.mdj`)
 
 * Sono presenti tutte le entità del Documento 3 (§5): Cliente, Dispositivo, SchedaRiparazione, Preventivo, Ricambio, OrdineAcquisto, Pagamento, VoceRicambio, CambioStato, con gli attributi e i nomi della Specifica Logica (§1).
-* Le sette enumerazioni della Specifica hanno esattamente i valori previsti (`StatoScheda` con dieci valori, `StatoPreventivo`, `StatoVoce`, `QualitaRicambio`, `Reperibilita`, `StatoOrdine`, `TipoPagamento`). Il modello aggiunge `EventoScheda` (PREVENTIVO_INVIATO, RICAMBIO_FUORI_PRODUZIONE, RIPARAZIONE_COMPLETATA) per l'Observer.
+* Le sette enumerazioni della Specifica hanno esattamente i valori previsti (`StatoScheda` con dieci valori, `StatoPreventivo`, `StatoVoce`, `QualitaRicambio`, `Reperibilita`, `StatoOrdine`, `TipoPagamento`). Il modello aggiunge `EventoScheda` (PREVENTIVO\_INVIATO, RICAMBIO\_FUORI\_PRODUZIONE, RIPARAZIONE\_COMPLETATA) per l'Observer.
 * I pattern usano i nomi della Specifica: `StatoSchedaState` (distinto da `StatoScheda`), `CalcoloSaldoStrategy` con le tre strategie, `SchedaObserver` e `NotificaClienteObserver`. `StatoSchedaState` è una classe astratta e non un'interfaccia, perché fornisce il comportamento predefinito (§4.4.1).
 * Gli importi sono `BigDecimal` e `CambioStato.data` è `LocalDateTime`. Le due cifre decimali non si esprimono nel diagramma: le garantiscono `Validatore` (costo di manodopera e prezzo unitario) e il codice.
 * Tutti gli attributi sono `private`. Le 11 operazioni usate solo dentro il package sono `package-private` (per esempio `Cliente.aggiungiDispositivo`, `SchedaRiparazione.cambiaStato`, `SchedaService.salva`).
@@ -107,7 +108,8 @@ In totale 47 tipi e 209 operazioni (39 classi e interfacce con operazioni, più 
 * Ogni regola di validazione della Specifica (§7) ha una collocazione: i campi anagrafici, il prezzo, il costo, la giacenza e la coerenza giacenza-reperibilità in `Validatore`; l'unicità del codice fiscale e del seriale nei repository; la scheda attiva unica in `Dispositivo`; il blocco del preventivo approvato in `Preventivo.verificaModificabile`; la consegna non autorizzata nel comportamento predefinito di `StatoSchedaState`; la manodopera positiva senza ricambi in `Preventivo.isInviabile` e `Preventivo.invia`.
 
 **Punti da correggere o decidere**
-1. **Pagamenti:** nel modello l'associazione tra scheda e pagamento ha molteplicità `1..*`, mentre la Specifica (§1) prevede da uno a due pagamenti (anticipo e saldo o rimborso). Va corretta in `1..2` nel modello.
+
+1. **Pagamenti:** nel modello l'associazione tra scheda e pagamento ha molteplicità `1..\*`, mentre la Specifica (§1) prevede da uno a due pagamenti (anticipo e saldo o rimborso). Va corretta in `1..2` nel modello.
 2. **Doppia rappresentazione dello stato:** `SchedaRiparazione` ha l'enumerazione `statoCorrente` (il valore salvato) e l'oggetto `stato` (un `StatoSchedaState`). `cambiaStato` aggiorna entrambi e `statoAttuale()` ricostruisce l'oggetto dall'enumerazione. Serve un test che verifichi che i due valori coincidano sempre.
 3. **Accesso per la persistenza:** sei metodi `setId...` pubblici e tre factory statiche `ricostruisci` permettono a `persistenza` di caricare le entità senza passare dai costruttori. È un compromesso accettato, perché `persistenza` sta in un altro package; va annotato come tale (AD-03).
 4. **Attributo derivato:** `Preventivo.totaleCalcolato` è derivato. Il generatore lo ha scritto come campo e nel codice è stato tolto a mano (§4.6); il valore si ottiene sempre da `calcolaTotale()`.
@@ -117,23 +119,23 @@ In totale 47 tipi e 209 operazioni (39 classi e interfacce con operazioni, più 
 
 Nel modello è `smSchedaRiparazione`, associata alla classe `SchedaRiparazione`, con il diagramma `stateMachineSchedaRiparazione`. Rappresenta il ciclo di vita della scheda. Fonte: tabella degli stati e delle transizioni della Specifica Logica (§5). I trigger sono le 18 operazioni pubbliche di `SchedaRiparazione`, che delegano al pattern State (§4.4.1); ogni cambio di stato aggiunge un `CambioStato` allo storico.
 
-![State Machine della Scheda di Riparazione](Immagini/stateMachineSchedaRiparazione.svg)
+!\[State Machine della Scheda di Riparazione](Immagini/stateMachineSchedaRiparazione.svg)
 
 **Elementi del diagramma**
 
-* **Dieci stati:** ACCETTATA, IN_DIAGNOSI, IN_VERIFICA_MAGAZZINO, IN_ATTESA_APPROVAZIONE, IN_ATTESA_RICAMBI, IN_RIPARAZIONE, RIPARATA, ANNULLATA, NON_RIPARABILE, CHIUSA.
+* **Dieci stati:** ACCETTATA, IN\_DIAGNOSI, IN\_VERIFICA\_MAGAZZINO, IN\_ATTESA\_APPROVAZIONE, IN\_ATTESA\_RICAMBI, IN\_RIPARAZIONE, RIPARATA, ANNULLATA, NON\_RIPARABILE, CHIUSA.
 * **Pseudostati:** uno iniziale, due nodi di scelta (`esitoModifica` e `esitoApprovazione`) e uno stato finale dopo CHIUSA.
 * **Azioni di ingresso:**
 
 |Stato|Azione di ingresso|
 |-|-|
-|IN_ATTESA_APPROVAZIONE|`preventivo.invia(oggi)`; notifica PREVENTIVO_INVIATO|
-|RIPARATA|Notifica RIPARAZIONE_COMPLETATA|
+|IN\_ATTESA\_APPROVAZIONE|`preventivo.invia(oggi)`; notifica PREVENTIVO\_INVIATO|
+|RIPARATA|Notifica RIPARAZIONE\_COMPLETATA|
 |ANNULLATA|`rilasciaRicambiImpegnati()`|
-|NON_RIPARABILE|`rilasciaRicambiImpegnati()`; notifica RICAMBIO_FUORI_PRODUZIONE|
+|NON\_RIPARABILE|`rilasciaRicambiImpegnati()`; notifica RICAMBIO\_FUORI\_PRODUZIONE|
 |CHIUSA|`dataChiusura = oggi`|
 
-Rientrare in IN_ATTESA_APPROVAZIONE dopo una modifica del preventivo riesegue l'azione di ingresso: è ciò che produce la nuova notifica prevista dalla Specifica (§4, fase 3).
+Rientrare in IN\_ATTESA\_APPROVAZIONE dopo una modifica del preventivo riesegue l'azione di ingresso: è ciò che produce la nuova notifica prevista dalla Specifica (§4, fase 3).
 
 **Transizioni del diagramma e righe della Specifica (§5)**
 
@@ -141,90 +143,91 @@ Le righe della Specifica sono numerate da 1 a 23 nell'ordine della sua tabella.
 
 |#|Da → A|Evento|Guardia|Effetto|Riga|
 |-|-|-|-|-|-|
-|1|iniziale → ACCETTATA|—|—|`registraPagamento(10,00, DIAGNOSI_INIZIALE)`|1|
-|2|ACCETTATA → IN_DIAGNOSI|`avviaDiagnosi`|—|—|2|
-|3|ACCETTATA → IN_DIAGNOSI|`aggiungiRicambio`, `impostaCostoManodopera`|—|aggiorna la bozza del preventivo|4|
+|1|iniziale → ACCETTATA|—|—|`registraPagamento(10,00, DIAGNOSI\_INIZIALE)`|1|
+|2|ACCETTATA → IN\_DIAGNOSI|`avviaDiagnosi`|—|—|2|
+|3|ACCETTATA → IN\_DIAGNOSI|`aggiungiRicambio`, `impostaCostoManodopera`|—|aggiorna la bozza del preventivo|4|
 |4|ACCETTATA → ANNULLATA|`rinuncia`|—|—|3|
-|5|IN_DIAGNOSI → IN_DIAGNOSI|`registraDiagnosi`, `impostaCostoManodopera`, `rimuoviRicambio`|—|aggiorna la bozza (+1 se IMPEGNATO)|5|
-|6|IN_DIAGNOSI → IN_DIAGNOSI|`aggiungiRicambio`|ricambio non FUORI_PRODUZIONE|`preventivo.aggiungiVoce()`|5|
-|7|IN_DIAGNOSI → IN_VERIFICA_MAGAZZINO|`richiediVerificaMagazzino`|almeno un ricambio DA_ORDINARE|—|6|
-|8|IN_VERIFICA_MAGAZZINO → IN_DIAGNOSI|`confermaRicambiOrdinabili`|—|ricambi DA_ORDINARE → ORDINABILE|10|
-|9|IN_DIAGNOSI → NON_RIPARABILE|`aggiungiRicambio`|ricambio FUORI_PRODUZIONE|—|7|
-|10|IN_DIAGNOSI → IN_ATTESA_APPROVAZIONE|`inviaPreventivo`|`preventivo.isInviabile()`|—|8|
-|11|IN_DIAGNOSI → ANNULLATA|`rinuncia`|—|—|9|
-|12|IN_VERIFICA_MAGAZZINO → NON_RIPARABILE|`segnalaFuoriProduzione`|—|`ricambio.segnaFuoriProduzione()`|11|
-|13|IN_VERIFICA_MAGAZZINO → ANNULLATA|`rinuncia`|—|—|12|
-|14|IN_ATTESA_APPROVAZIONE → `esitoModifica`|`modificaPreventivo`|—|rilascio (+1) dei ricambi IMPEGNATO rimossi|13 – 15|
-|15|`esitoModifica` → IN_ATTESA_APPROVAZIONE|—|nuovi ricambi tutti disponibili|impegna i nuovi ricambi (−1)|13|
-|16|`esitoModifica` → IN_VERIFICA_MAGAZZINO|—|nuovo ricambio con giacenza = 0|nuovo ricambio DA_ORDINARE; `preventivo.riportaInBozza()`|14|
-|17|`esitoModifica` → NON_RIPARABILE|—|nuovo ricambio FUORI_PRODUZIONE|—|15|
-|18|IN_ATTESA_APPROVAZIONE → ANNULLATA|`rifiutaPreventivo`|—|`preventivo.rifiuta(oggi)`|16|
-|19|IN_ATTESA_APPROVAZIONE → `esitoApprovazione`|`approvaPreventivo`|—|`preventivo.approva(oggi)`|17 – 18|
-|20|`esitoApprovazione` → IN_RIPARAZIONE|—|nessun ricambio DA_ORDINARE|—|17|
-|21|`esitoApprovazione` → IN_ATTESA_RICAMBI|—|almeno un ricambio DA_ORDINARE|—|18|
-|22|IN_ATTESA_RICAMBI → IN_ATTESA_RICAMBI|`registraOrdine`|—|ordine IN_CORSO|19|
-|23|IN_ATTESA_RICAMBI → IN_RIPARAZIONE|`registraRicezioneOrdine`|ordine IN_CORSO|ordine RICEVUTO; `preventivo.assegnaRicambiOrdinati()`|19|
-|24|IN_RIPARAZIONE → IN_RIPARAZIONE|`aggiornaSeriale`|seriale univoco|`dispositivo.aggiornaSeriale(nuovoSeriale)`|20|
-|25|IN_RIPARAZIONE → RIPARATA|`chiudiRiparazione`|—|—|20|
-|26|RIPARATA → CHIUSA|`consegna`|—|`registraPagamento(max(0, totale − 10,00), SALDO_FINALE)`|21|
-|27|ANNULLATA → CHIUSA|`consegna`|—|`registraPagamento(0,00, SALDO_FINALE)`|22|
-|28|NON_RIPARABILE → CHIUSA|`consegna`|—|`registraPagamento(−10,00, RIMBORSO)`|23|
+|5|IN\_DIAGNOSI → IN\_DIAGNOSI|`registraDiagnosi`, `impostaCostoManodopera`, `rimuoviRicambio`|—|aggiorna la bozza (+1 se IMPEGNATO)|5|
+|6|IN\_DIAGNOSI → IN\_DIAGNOSI|`aggiungiRicambio`|ricambio non FUORI\_PRODUZIONE|`preventivo.aggiungiVoce()`|5|
+|7|IN\_DIAGNOSI → IN\_VERIFICA\_MAGAZZINO|`richiediVerificaMagazzino`|almeno un ricambio DA\_ORDINARE|—|6|
+|8|IN\_VERIFICA\_MAGAZZINO → IN\_DIAGNOSI|`confermaRicambiOrdinabili`|—|ricambi DA\_ORDINARE → ORDINABILE|10|
+|9|IN\_DIAGNOSI → NON\_RIPARABILE|`aggiungiRicambio`|ricambio FUORI\_PRODUZIONE|—|7|
+|10|IN\_DIAGNOSI → IN\_ATTESA\_APPROVAZIONE|`inviaPreventivo`|`preventivo.isInviabile()`|—|8|
+|11|IN\_DIAGNOSI → ANNULLATA|`rinuncia`|—|—|9|
+|12|IN\_VERIFICA\_MAGAZZINO → NON\_RIPARABILE|`segnalaFuoriProduzione`|—|`ricambio.segnaFuoriProduzione()`|11|
+|13|IN\_VERIFICA\_MAGAZZINO → ANNULLATA|`rinuncia`|—|—|12|
+|14|IN\_ATTESA\_APPROVAZIONE → `esitoModifica`|`modificaPreventivo`|—|rilascio (+1) dei ricambi IMPEGNATO rimossi|13 – 15|
+|15|`esitoModifica` → IN\_ATTESA\_APPROVAZIONE|—|nuovi ricambi tutti disponibili|impegna i nuovi ricambi (−1)|13|
+|16|`esitoModifica` → IN\_VERIFICA\_MAGAZZINO|—|nuovo ricambio con giacenza = 0|nuovo ricambio DA\_ORDINARE; `preventivo.riportaInBozza()`|14|
+|17|`esitoModifica` → NON\_RIPARABILE|—|nuovo ricambio FUORI\_PRODUZIONE|—|15|
+|18|IN\_ATTESA\_APPROVAZIONE → ANNULLATA|`rifiutaPreventivo`|—|`preventivo.rifiuta(oggi)`|16|
+|19|IN\_ATTESA\_APPROVAZIONE → `esitoApprovazione`|`approvaPreventivo`|—|`preventivo.approva(oggi)`|17 – 18|
+|20|`esitoApprovazione` → IN\_RIPARAZIONE|—|nessun ricambio DA\_ORDINARE|—|17|
+|21|`esitoApprovazione` → IN\_ATTESA\_RICAMBI|—|almeno un ricambio DA\_ORDINARE|—|18|
+|22|IN\_ATTESA\_RICAMBI → IN\_ATTESA\_RICAMBI|`registraOrdine`|—|ordine IN\_CORSO|19|
+|23|IN\_ATTESA\_RICAMBI → IN\_RIPARAZIONE|`registraRicezioneOrdine`|ordine IN\_CORSO|ordine RICEVUTO; `preventivo.assegnaRicambiOrdinati()`|19|
+|24|IN\_RIPARAZIONE → IN\_RIPARAZIONE|`aggiornaSeriale`|seriale univoco|`dispositivo.aggiornaSeriale(nuovoSeriale)`|20|
+|25|IN\_RIPARAZIONE → RIPARATA|`chiudiRiparazione`|—|—|20|
+|26|RIPARATA → CHIUSA|`consegna`|—|`registraPagamento(max(0, totale − 10,00), SALDO\_FINALE)`|21|
+|27|ANNULLATA → CHIUSA|`consegna`|—|`registraPagamento(0,00, SALDO\_FINALE)`|22|
+|28|NON\_RIPARABILE → CHIUSA|`consegna`|—|`registraPagamento(−10,00, RIMBORSO)`|23|
 |29|CHIUSA → finale|—|—|—|—|
 
-Il diagramma ha quindi 29 transizioni a fronte delle 23 righe della Specifica. Le sei in più non sono nuove regole, ma il modo di disegnare le stesse righe: i due nodi di scelta spezzano la modifica (3 righe in 4 transizioni) e l'approvazione (2 righe in 3); tre righe sono divise in due transizioni (il salvataggio della bozza in IN_DIAGNOSI, ordine e arrivo merce, aggiornamento del seriale e chiusura); e c'è la transizione verso lo stato finale.
+Il diagramma ha quindi 29 transizioni a fronte delle 23 righe della Specifica. Le sei in più non sono nuove regole, ma il modo di disegnare le stesse righe: i due nodi di scelta spezzano la modifica (3 righe in 4 transizioni) e l'approvazione (2 righe in 3); tre righe sono divise in due transizioni (il salvataggio della bozza in IN\_DIAGNOSI, ordine e arrivo merce, aggiornamento del seriale e chiusura); e c'è la transizione verso lo stato finale.
 
 **Verifiche di coerenza** (eseguite sul file del 26/11/2026)
 
 * Dieci stati, tutti raggiungibili dallo stato iniziale.
 * Tutte le 23 righe della Specifica compaiono come transizioni, con evento, guardia ed effetto sulle scorte.
 * Ogni flusso di eccezione è una transizione (Documento 2, §2.4): rifiuto del preventivo (18), fuori produzione (9, 12, 17), modifica del preventivo (14 – 17), rinuncia anticipata (4, 11, 13).
-* ANNULLATA e NON_RIPARABILE arrivano a CHIUSA solo con la consegna (27, 28), e CHIUSA non ha altre uscite.
+* ANNULLATA e NON\_RIPARABILE arrivano a CHIUSA solo con la consegna (27, 28), e CHIUSA non ha altre uscite.
 * Per ciascuno dei dieci stati, gli eventi accettati nel diagramma coincidono con le operazioni ridefinite dalla classe di stato corrispondente nel class diagram (controllo automatico). Le 18 operazioni di `SchedaRiparazione` compaiono tutte come trigger.
 
 **Punti da decidere**
-1. **Ricambio fuori produzione aggiunto da ACCETTATA.** La transizione 3 non ha la guardia «ricambio non FUORI_PRODUZIONE» che hanno le transizioni 6 e 9 di IN_DIAGNOSI, e la Specifica (§5, riga 7) parte solo da IN_DIAGNOSI. Se il tecnico aggiunge subito un ricambio fuori produzione, il comportamento non è definito (DA-05).
+
+1. **Ricambio fuori produzione aggiunto da ACCETTATA.** La transizione 3 non ha la guardia «ricambio non FUORI\_PRODUZIONE» che hanno le transizioni 6 e 9 di IN\_DIAGNOSI, e la Specifica (§5, riga 7) parte solo da IN\_DIAGNOSI. Se il tecnico aggiunge subito un ricambio fuori produzione, il comportamento non è definito (DA-05).
 2. **Effetto della transizione 5.** L'effetto «aggiorna la bozza (+1 se IMPEGNATO)» è attaccato a tre eventi, ma il rilascio (+1) vale solo per `rimuoviRicambio`. Conviene separare i tre eventi in transizioni distinte o riscrivere l'effetto. È un'imprecisione di notazione, non di logica.
-3. **`riportaInBozza()` prima del reinvio (transizioni 14 – 16).** Durante la modellazione di `sequencePreventivo` (§2.4.2) è emerso che `preventivo.invia(oggi)` (azione di ingresso di IN_ATTESA_APPROVAZIONE) parte da un preventivo in BOZZA, mentre oggi `preventivo.riportaInBozza()` è indicato solo sulla transizione 16 (`esitoModifica → IN_VERIFICA_MAGAZZINO`). Conviene spostarlo sulla transizione 14 (o aggiungerlo alla 15) così da coprire anche il reinvio diretto quando i nuovi ricambi sono tutti disponibili. Da allineare in StarUML dopo il merge della PR #44.
+3. **`riportaInBozza()` prima del reinvio (transizioni 14 – 16).** Durante la modellazione di `sequencePreventivo` (§2.4.2) è emerso che `preventivo.invia(oggi)` (azione di ingresso di IN\_ATTESA\_APPROVAZIONE) parte da un preventivo in BOZZA, mentre oggi `preventivo.riportaInBozza()` è indicato solo sulla transizione 16 (`esitoModifica → IN\_VERIFICA\_MAGAZZINO`). Conviene spostarlo sulla transizione 14 (o aggiungerlo alla 15) così da coprire anche il reinvio diretto quando i nuovi ricambi sono tutti disponibili. Da allineare in StarUML dopo il merge della PR #44.
 
 ### 2.4 Sequence diagram dei flussi principali
 
-Quattro diagrammi, uno per ciascun flusso operativo principale (nel file `TR_DiagramsUML.mdj` sono modellati in quattro `UMLCollaboration` con frame `sd`, esportati in SVG in `Documenti/Immagini/`). Le lifeline seguono i livelli del §3.3 (`cli`, `servizi`, `dominio`, `repository`); `menuTecnico` e `menuMagazzino` rappresentano il livello `cli`, non ancora modellato come classi (DA-04). I flussi di eccezione sono modellati con frammenti `alt` e `break`.
+Quattro diagrammi, uno per ciascun flusso operativo principale (nel file `TR\_DiagramsUML.mdj` sono modellati in quattro `UMLCollaboration` con frame `sd`, esportati in SVG in `Documenti/Immagini/`). Le lifeline seguono i livelli del §3.3 (`cli`, `servizi`, `dominio`, `repository`); `menuTecnico` e `menuMagazzino` rappresentano il livello `cli`, che nel codice ha le classi `MenuTecnico` e `MenuMagazzino` ma non è nel modello StarUML (DA-04, chiusa). I flussi di eccezione sono modellati con frammenti `alt` e `break`.
 
 #### 2.4.1 Accettazione e creazione scheda
 
-Fonte: use case «Accetta Dispositivo e Crea Scheda» (Documento 3, §4.2) e Specifica Logica, §4 (fase 1). Il diagramma `sequenceAccettazione` mostra la ricerca del cliente per codice fiscale (`opt` per cliente nuovo con validazione dei campi e creazione di `Cliente`), la scelta tra nuovo dispositivo (validazione + controllo di univocità del seriale tramite `esisteSeriale`) o dispositivo già registrato (`alt`), l'apertura della scheda in stato ACCETTATA (`apriScheda`), la registrazione automatica nel costruttore del pagamento anticipato DIAGNOSI_INIZIALE di `10,00 €` (`Pagamento`), l'aggancio dell'osservatore (`aggiungiOsservatore`), il salvataggio e la generazione della ricevuta (`generaRicevutaIngresso`). Frammenti `alt`: dati non validi (`DatiNonValidiException`), seriale già registrato (`DatiNonValidiException`), dispositivo con scheda già attiva (`OperazioneNonConsentitaException`). Requisiti: RF-01, RF-02, RF-03, RF-18.
+Fonte: use case «Accetta Dispositivo e Crea Scheda» (Documento 3, §4.2) e Specifica Logica, §4 (fase 1). Il diagramma `sequenceAccettazione` mostra la ricerca del cliente per codice fiscale (`opt` per cliente nuovo con validazione dei campi e creazione di `Cliente`), la scelta tra nuovo dispositivo (validazione + controllo di univocità del seriale tramite `esisteSeriale`) o dispositivo già registrato (`alt`), l'apertura della scheda in stato ACCETTATA (`apriScheda`), la registrazione automatica nel costruttore del pagamento anticipato DIAGNOSI\_INIZIALE di `10,00 €` (`Pagamento`), l'aggancio dell'osservatore (`aggiungiOsservatore`), il salvataggio e la generazione della ricevuta (`generaRicevutaIngresso`). Frammenti `alt`: dati non validi (`DatiNonValidiException`), seriale già registrato (`DatiNonValidiException`), dispositivo con scheda già attiva (`OperazioneNonConsentitaException`). Requisiti: RF-01, RF-02, RF-03, RF-18.
 
 Operazioni del modello usate: `ClienteService.cercaPerCodiceFiscale`, `registraCliente`, `registraDispositivo`; `Validatore.validaObbligatorio`, `validaCodiceFiscale`, `validaTelefono`, `validaEmail`; `DispositivoRepository.esisteSeriale`, `salva`; `SchedaService.apriScheda`, `generaRicevutaIngresso`; `Dispositivo.haSchedaAttiva`, `aggiungiScheda`; `SchedaRiparazione.registraPagamento`, `aggiungiOsservatore`.
 
-![Sequence – Accettazione](Immagini/sequenceAccettazione.svg)
+!\[Sequence – Accettazione](Immagini/sequenceAccettazione.svg)
 
 #### 2.4.2 Preventivo con verifica magazzino
 
-Fonte: use case «Invia Preventivo», flussi A-D (Documento 3, §4.2) e Specifica Logica, §4 (fasi 2 e 3). Il diagramma `sequencePreventivo` mostra presa in carico (`avviaDiagnosi`), registrazione della diagnosi (`registraDiagnosi`), impostazione della manodopera (`opt` per creazione pigra del `Preventivo` in BOZZA), inserimento dei ricambi in `loop` (con `break` su ricambio già FUORI_PRODUZIONE a catalogo che passa a NON_RIPARABILE, rilascia i ricambi impegnati, notifica il cliente, salva la scheda e termina; altrimenti `opt` su `disponibile == true` per `impegna()` con giacenza `−1` e creazione di `VoceRicambio`), eventuale rimozione dalla bozza (`opt`, con rilascio `+1` se IMPEGNATO), verifica del magazzino (`opt` se c'è almeno una voce DA_ORDINARE: `richiediVerificaMagazzino`, `schedeInVerifica`, `break` per `segnalaFuoriProduzione` → NON_RIPARABILE, oppure flusso normale `confermaRicambiOrdinabili` → `segnaOrdinabile()` e ritorno a IN_DIAGNOSI), invio del preventivo (`break` se `isInviabile() == false` con `OperazioneNonConsentitaException`, altrimenti `IN_ATTESA_APPROVAZIONE`, `invia(oggi)` e notifica `PREVENTIVO_INVIATO`), eventuale modifica del preventivo (`opt` prima della decisione, con rilascio rimozioni, `riportaInBozza()` e `alt` sui tre esiti: tutti disponibili con reinvio e notifica, almeno un esaurito → `IN_VERIFICA_MAGAZZINO`, o fuori produzione → `NON_RIPARABILE`) e decisione finale del cliente (`alt` tra rifiuto → `ANNULLATA` con rilascio impegnati e approvazione → `alt` tra `IN_RIPARAZIONE` e `IN_ATTESA_RICAMBI`). Le note del diagramma documentano il salvataggio in transazione unica (AD-03), la rinuncia anticipata (`SchedaService.registraRinuncia`, stesso schema del rifiuto) e il punto su `riportaInBozza()` da allineare nella state machine (§2.3). Requisiti: RF-04 – RF-10, RF-15, RF-16, RF-18.
+Fonte: use case «Invia Preventivo», flussi A-D (Documento 3, §4.2) e Specifica Logica, §4 (fasi 2 e 3). Il diagramma `sequencePreventivo` mostra presa in carico (`avviaDiagnosi`), registrazione della diagnosi (`registraDiagnosi`), impostazione della manodopera (`opt` per creazione pigra del `Preventivo` in BOZZA), inserimento dei ricambi in `loop` (con `break` su ricambio già FUORI\_PRODUZIONE a catalogo che passa a NON\_RIPARABILE, rilascia i ricambi impegnati, notifica il cliente, salva la scheda e termina; altrimenti `opt` su `disponibile == true` per `impegna()` con giacenza `−1` e creazione di `VoceRicambio`), eventuale rimozione dalla bozza (`opt`, con rilascio `+1` se IMPEGNATO), verifica del magazzino (`opt` se c'è almeno una voce DA\_ORDINARE: `richiediVerificaMagazzino`, `schedeInVerifica`, `break` per `segnalaFuoriProduzione` → NON\_RIPARABILE, oppure flusso normale `confermaRicambiOrdinabili` → `segnaOrdinabile()` e ritorno a IN\_DIAGNOSI), invio del preventivo (`break` se `isInviabile() == false` con `OperazioneNonConsentitaException`, altrimenti `IN\_ATTESA\_APPROVAZIONE`, `invia(oggi)` e notifica `PREVENTIVO\_INVIATO`), eventuale modifica del preventivo (`opt` prima della decisione, con rilascio rimozioni, `riportaInBozza()` e `alt` sui tre esiti: tutti disponibili con reinvio e notifica, almeno un esaurito → `IN\_VERIFICA\_MAGAZZINO`, o fuori produzione → `NON\_RIPARABILE`) e decisione finale del cliente (`alt` tra rifiuto → `ANNULLATA` con rilascio impegnati e approvazione → `alt` tra `IN\_RIPARAZIONE` e `IN\_ATTESA\_RICAMBI`). Le note del diagramma documentano il salvataggio in transazione unica (AD-03), la rinuncia anticipata (`SchedaService.registraRinuncia`, stesso schema del rifiuto) e il punto su `riportaInBozza()` da allineare nella state machine (§2.3). Requisiti: RF-04 – RF-10, RF-15, RF-16, RF-18.
 
 Operazioni del modello usate: `SchedaService.avviaDiagnosi`, `registraDiagnosi`, `cercaPerId`, `cercaPerStato`, `salva`; `PreventivoService.impostaCostoManodopera`, `aggiungiRicambio`, `rimuoviRicambio`, `richiediVerificaMagazzino`, `inviaPreventivo`, `modificaPreventivo`, `approvaPreventivo`, `rifiutaPreventivo`, `trovaRicambio`; `MagazzinoService.schedeInVerifica`, `confermaRicambiOrdinabili`, `segnalaFuoriProduzione`; `SchedaObserver.aggiorna`.
 
-![Sequence – Preventivo con verifica magazzino](Immagini/sequencePreventivo.svg)
+!\[Sequence – Preventivo con verifica magazzino](Immagini/sequencePreventivo.svg)
 
 #### 2.4.3 Consegna e pagamento
 
-Fonte: use case «Consegna Dispositivo Riparato» e Specifica Logica, §4 (fase 5). Il diagramma `sequenceConsegna` racchiude in `opt[scheda IN_RIPARAZIONE]` l'eventuale aggiornamento del seriale in caso di sostituzione della scheda madre (`opt` con controllo `esisteSeriale` e `alt` per `DatiNonValidiException` su seriale duplicato) e la chiusura della riparazione (`chiudiRiparazione` → `RiparataState` con notifica `RIPARAZIONE_COMPLETATA` tramite Observer). Segue la consegna (`consegnaDispositivo`) con `alt` tra gli stati che la ammettono (`RIPARATA`, `ANNULLATA`, `NON_RIPARABILE`) — dove un `alt` interno mostra il pattern Strategy (`SaldoRiparazioneCompletataStrategy`, `SaldoSchedaAnnullataStrategy`, `RimborsoNonRiparabileStrategy`), la creazione del `Pagamento` (`SALDO_FINALE` o `RIMBORSO`) e il passaggio a `ChiusaState` (`dataChiusura = oggi`) — e tutti gli altri stati (`da ACCETTATA a IN_RIPARAZIONE, oppure CHIUSA`), che chiamano `nonConsentita` e sollevano `OperazioneNonConsentitaException`. Requisiti: RF-12, RF-13, RF-14, RF-18.
+Fonte: use case «Consegna Dispositivo Riparato» e Specifica Logica, §4 (fase 5). Il diagramma `sequenceConsegna` racchiude in `opt\[scheda IN\_RIPARAZIONE]` l'eventuale aggiornamento del seriale in caso di sostituzione della scheda madre (`opt` con controllo `esisteSeriale` e `alt` per `DatiNonValidiException` su seriale duplicato) e la chiusura della riparazione (`chiudiRiparazione` → `RiparataState` con notifica `RIPARAZIONE\_COMPLETATA` tramite Observer). Segue la consegna (`consegnaDispositivo`) con `alt` tra gli stati che la ammettono (`RIPARATA`, `ANNULLATA`, `NON\_RIPARABILE`) — dove un `alt` interno mostra il pattern Strategy (`SaldoRiparazioneCompletataStrategy`, `SaldoSchedaAnnullataStrategy`, `RimborsoNonRiparabileStrategy`), la creazione del `Pagamento` (`SALDO\_FINALE` o `RIMBORSO`) e il passaggio a `ChiusaState` (`dataChiusura = oggi`) — e tutti gli altri stati (`da ACCETTATA a IN\_RIPARAZIONE, oppure CHIUSA`), che chiamano `nonConsentita` e sollevano `OperazioneNonConsentitaException`. Requisiti: RF-12, RF-13, RF-14, RF-18.
 
 Operazioni del modello usate: `SchedaService.aggiornaSeriale`, `chiudiRiparazione`, `consegnaDispositivo`; `DispositivoRepository.esisteSeriale`, `salva`; `Dispositivo.aggiornaSeriale`; `StatoSchedaState.consegna`, `nonConsentita`; `Preventivo.calcolaTotale`; `CalcoloSaldoStrategy.calcolaSaldo`; `SchedaRiparazione.registraPagamento`, `cambiaStato`; `SchedaObserver.aggiorna`.
 
-![Sequence – Consegna e pagamento](Immagini/sequenceConsegna.svg)
+!\[Sequence – Consegna e pagamento](Immagini/sequenceConsegna.svg)
 
 #### 2.4.4 Ordina pezzo di ricambio
 
-Fonte: use case «Ordina Pezzo di Ricambio» (Documento 3, §4.2) e Specifica Logica, §4 (fase 4). Aggiunto come quarto sequence diagram per coprire esplicitamente `RF-11` senza sovraccaricare `sequencePreventivo`. Il diagramma `sequenceOrdinePezzoRicambio` mostra la consultazione delle schede in attesa (`schedeInAttesaRicambi` → `cercaPerStato(IN_ATTESA_RICAMBI)`), l'emissione dell'ordine (`emettiOrdine`: recupero di `getPreventivo()` e `getRicambiDaOrdinare()`, creazione di `OrdineAcquisto(scheda, ricambiDaOrdinare, oggi)`, `scheda.registraOrdine(ordine)` → `impostaOrdine(ordine)` e salvataggio in transazione unica tramite `schedaService.salva(scheda)`, AD-03) e, alla consegna del fornitore, la registrazione della ricezione (`registraRicezioneOrdine(idOrdine)`: ricerca tramite `OrdineRepository.trovaPerId`, recupero `getSchedaAssociata()`, verifica `isRicevuto() == false`, `ordine.registraRicezione(oggi)`, `preventivo.assegnaRicambiOrdinati()` che porta le voci da `DA_ORDINARE` a `IMPEGNATO` senza toccare la giacenza libera, passaggio a `InRiparazioneState` e salvataggio). Nessun flusso di eccezione: i ricambi sono già verificati come ordinabili in `sequencePreventivo`. Requisiti: RF-11.
+Fonte: use case «Ordina Pezzo di Ricambio» (Documento 3, §4.2) e Specifica Logica, §4 (fase 4). Aggiunto come quarto sequence diagram per coprire esplicitamente `RF-11` senza sovraccaricare `sequencePreventivo`. Il diagramma `sequenceOrdinePezzoRicambio` mostra la consultazione delle schede in attesa (`schedeInAttesaRicambi` → `cercaPerStato(IN\_ATTESA\_RICAMBI)`), l'emissione dell'ordine (`emettiOrdine`: recupero di `getPreventivo()` e `getRicambiDaOrdinare()`, creazione di `OrdineAcquisto(scheda, ricambiDaOrdinare, oggi)`, `scheda.registraOrdine(ordine)` → `impostaOrdine(ordine)` e salvataggio in transazione unica tramite `schedaService.salva(scheda)`, AD-03) e, alla consegna del fornitore, la registrazione della ricezione (`registraRicezioneOrdine(idOrdine)`: ricerca tramite `OrdineRepository.trovaPerId`, recupero `getSchedaAssociata()`, verifica `isRicevuto() == false`, `ordine.registraRicezione(oggi)`, `preventivo.assegnaRicambiOrdinati()` che porta le voci da `DA\_ORDINARE` a `IMPEGNATO` senza toccare la giacenza libera, passaggio a `InRiparazioneState` e salvataggio). Nessun flusso di eccezione: i ricambi sono già verificati come ordinabili in `sequencePreventivo`. Requisiti: RF-11.
 
 Operazioni del modello usate: `MagazzinoService.schedeInAttesaRicambi`, `emettiOrdine`, `registraRicezioneOrdine`; `SchedaService.cercaPerStato`, `cercaPerId`, `salva`; `OrdineRepository.trovaPerId`; `Preventivo.getRicambiDaOrdinare`, `assegnaRicambiOrdinati`; `OrdineAcquisto.isRicevuto`, `registraRicezione`; `SchedaRiparazione.registraOrdine`, `impostaOrdine`, `registraRicezioneOrdine`, `cambiaStato` (più i getter `getPreventivo()` e `getSchedaAssociata()`).
 
-![Sequence – Ordina pezzo di ricambio](Immagini/sequenceOrdinePezzoRicambio.svg)
+!\[Sequence – Ordina pezzo di ricambio](Immagini/sequenceOrdinePezzoRicambio.svg)
 
 **Verifiche di coerenza** (eseguite sui 4 diagrammi della PR #44 il 02/12/2026)
 
-* **Validazione StarUML:** `0` errori di validazione (risolti tutti gli 11 duplicati `UML002` sui nomi dei `UMLCombinedFragment`), `0` `$ref` rotti, `0` `_id` duplicati.
+* **Validazione StarUML:** `0` errori di validazione (risolti tutti gli 11 duplicati `UML002` sui nomi dei `UMLCombinedFragment`), `0` `$ref` rotti, `0` `\_id` duplicati.
 * **Coerenza col codice su `main`:** tutte le chiamate sono state verificate sulle 48 classi Java generate (nomi, numero di parametri e visibilità tra package `public`, `package-private` e `private`/`protected` tutti rispettati); le uniche chiamate non collegate a una `UMLOperation` esplicita sono i 3 costruttori senza argomenti delle Strategy in `sequenceConsegna` e i 2 getter in `sequenceOrdinePezzoRicambio` (omessi dal class diagram per scelta di design).
 * **Copertura dei flussi di eccezione (Documento 2, §2.4):** dati non validi, seriale duplicato, scheda già attiva (`sequenceAccettazione`); ricambio fuori produzione in bozza, in verifica magazzino e in modifica, preventivo non inviabile, modifica, rifiuto e nota sulla rinuncia anticipata (`sequencePreventivo`); seriale duplicato e consegna in stato non ammesso (`sequenceConsegna`).
 * **Nota implementativa per lo sprint 3 (persistenza):** in `rimuoviRicambio` e `modificaPreventivo` i ricambi rilasciati non sono più tra le voci di `Preventivo` al momento di `SchedaRepository.salva(scheda)`; in `persistenza` andrà gestito il confronto con le voci già salvate (oppure il salvataggio esplicito via `RicambioRepository.salva`).
@@ -238,17 +241,17 @@ Fonte: scenari S1 – S4 del Documento 3 (Parte A), requisiti RF-01 – RF-19, s
 |Corsia|Azioni|Che cosa fa|
 |-|-|-|
 |Tecnico Riparatore|15|Cerca il cliente, registra cliente e dispositivo, consegna la ricevuta, avvia la diagnosi, imposta la manodopera, richiede la verifica al magazzino, invia il preventivo, registra la decisione del cliente, modifica il preventivo, esegue e chiude la riparazione, aggiorna il seriale, avvia la consegna e riconsegna il dispositivo|
-|Sistema|25|Segnala gli errori, crea la scheda e registra i 10,00 €, genera la ricevuta, impegna i ricambi o marca le voci DA_ORDINARE, cambia stato alla scheda, invia le tre notifiche, rilascia i ricambi, sceglie il calcolo del saldo e registra il pagamento|
-|Responsabile Magazzino|5|Verifica la reperibilità con il fornitore, conferma ORDINABILE o segnala FUORI_PRODUZIONE, emette l'ordine di acquisto e registra la ricezione|
+|Sistema|25|Segnala gli errori, crea la scheda e registra i 10,00 €, genera la ricevuta, impegna i ricambi o marca le voci DA\_ORDINARE, cambia stato alla scheda, invia le tre notifiche, rilascia i ricambi, sceglie il calcolo del saldo e registra il pagamento|
+|Responsabile Magazzino|5|Verifica la reperibilità con il fornitore, conferma ORDINABILE o segnala FUORI\_PRODUZIONE, emette l'ordine di acquisto e registra la ricezione|
 
 **Flusso principale** (dalla creazione della scheda alla chiusura)
 
-1. **Accettazione** (transizione 1). Ricerca del cliente per codice fiscale; se è nuovo lo si registra con validazione (RF-18). Il tecnico seleziona o registra il dispositivo e inserisce il guasto: con dati validi e senza scheda attiva il Sistema crea la scheda in ACCETTATA, registra l'anticipo DIAGNOSI_INIZIALE da 10,00 € e genera la ricevuta, che il tecnico consegna al cliente.
-2. **Diagnosi e bozza** (transizioni 2, 5 e 6). Il tecnico avvia la diagnosi (IN_DIAGNOSI) e la registra, imposta la manodopera (preventivo in BOZZA) e, per ogni ricambio aggiunto, il Sistema controlla prima FUORI_PRODUZIONE e poi la giacenza: con giacenza positiva la voce è IMPEGNATO (giacenza −1), con giacenza 0 è DA_ORDINARE.
-3. **Verifica del magazzino** (transizioni 7 e 8). Se c'è almeno una voce DA_ORDINARE, il tecnico richiede la verifica: la scheda passa in IN_VERIFICA_MAGAZZINO e il Responsabile conferma ORDINABILE (la scheda torna in IN_DIAGNOSI) o segnala FUORI_PRODUZIONE.
-4. **Invio e decisione** (transizioni 10, 14 – 21). Il tecnico invia il preventivo: la scheda passa in IN_ATTESA_APPROVAZIONE e il cliente riceve la notifica PREVENTIVO_INVIATO. Il tecnico registra la decisione del cliente: modifica, rifiuto o approvazione.
-5. **Approvazione** (transizioni 19 – 23). Il preventivo diventa APPROVATO e bloccato. Senza voci DA_ORDINARE la scheda passa subito in IN_RIPARAZIONE; altrimenti in IN_ATTESA_RICAMBI, dove il Responsabile emette l'ordine (IN_CORSO) e ne registra la ricezione (RICEVUTO), le voci DA_ORDINARE diventano IMPEGNATO e la scheda passa in IN_RIPARAZIONE.
-6. **Riparazione** (transizioni 24 e 25). Il tecnico esegue la riparazione e, se è stata sostituita la scheda madre, aggiorna il seriale (che deve restare univoco, RF-18). Chiude la riparazione: la scheda passa in RIPARATA e il cliente riceve RIPARAZIONE_COMPLETATA.
+1. **Accettazione** (transizione 1). Ricerca del cliente per codice fiscale; se è nuovo lo si registra con validazione (RF-18). Il tecnico seleziona o registra il dispositivo e inserisce il guasto: con dati validi e senza scheda attiva il Sistema crea la scheda in ACCETTATA, registra l'anticipo DIAGNOSI\_INIZIALE da 10,00 € e genera la ricevuta, che il tecnico consegna al cliente.
+2. **Diagnosi e bozza** (transizioni 2, 5 e 6). Il tecnico avvia la diagnosi (IN\_DIAGNOSI) e la registra, imposta la manodopera (preventivo in BOZZA) e, per ogni ricambio aggiunto, il Sistema controlla prima FUORI\_PRODUZIONE e poi la giacenza: con giacenza positiva la voce è IMPEGNATO (giacenza −1), con giacenza 0 è DA\_ORDINARE.
+3. **Verifica del magazzino** (transizioni 7 e 8). Se c'è almeno una voce DA\_ORDINARE, il tecnico richiede la verifica: la scheda passa in IN\_VERIFICA\_MAGAZZINO e il Responsabile conferma ORDINABILE (la scheda torna in IN\_DIAGNOSI) o segnala FUORI\_PRODUZIONE.
+4. **Invio e decisione** (transizioni 10, 14 – 21). Il tecnico invia il preventivo: la scheda passa in IN\_ATTESA\_APPROVAZIONE e il cliente riceve la notifica PREVENTIVO\_INVIATO. Il tecnico registra la decisione del cliente: modifica, rifiuto o approvazione.
+5. **Approvazione** (transizioni 19 – 23). Il preventivo diventa APPROVATO e bloccato. Senza voci DA\_ORDINARE la scheda passa subito in IN\_RIPARAZIONE; altrimenti in IN\_ATTESA\_RICAMBI, dove il Responsabile emette l'ordine (IN\_CORSO) e ne registra la ricezione (RICEVUTO), le voci DA\_ORDINARE diventano IMPEGNATO e la scheda passa in IN\_RIPARAZIONE.
+6. **Riparazione** (transizioni 24 e 25). Il tecnico esegue la riparazione e, se è stata sostituita la scheda madre, aggiorna il seriale (che deve restare univoco, RF-18). Chiude la riparazione: la scheda passa in RIPARATA e il cliente riceve RIPARAZIONE\_COMPLETATA.
 7. **Consegna** (transizioni 26 – 28). Il tecnico avvia la consegna e il Sistema calcola il saldo secondo l'esito (pattern Strategy), registra il pagamento e porta la scheda in CHIUSA; il tecnico riconsegna il dispositivo (nodo finale).
 
 **Decisioni e flussi di eccezione**
@@ -259,32 +262,32 @@ Fonte: scenari S1 – S4 del Documento 3 (Parte A), requisiti RF-01 – RF-19, s
 |Dati della scheda|dati validi · dati non validi o scheda già attiva|Creazione della scheda · errore, nessuna scheda creata, l'operatore ripete l'inserimento (RF-02, RF-18)|
 |Dopo la ricevuta|prosegue · il cliente rinuncia|Diagnosi · scheda ANNULLATA (transizione 4)|
 |Bozza, per ogni ricambio|aggiunge un ricambio · bozza completa · rinuncia del cliente|Ripete il ciclo · passa all'invio o alla verifica · scheda ANNULLATA (transizione 11)|
-|Ricambio|FUORI_PRODUZIONE · giacenza > 0 · giacenza = 0|Scheda NON_RIPARABILE (transizione 9) · voce IMPEGNATO · voce DA_ORDINARE|
-|Voci da verificare|voci DA_ORDINARE da verificare · nessuna voce da verificare|Richiesta di verifica · invio diretto|
-|Responsabile|ordinabile · fuori produzione|Scheda di nuovo in IN_DIAGNOSI · scheda NON_RIPARABILE (transizione 12)|
+|Ricambio|FUORI\_PRODUZIONE · giacenza > 0 · giacenza = 0|Scheda NON\_RIPARABILE (transizione 9) · voce IMPEGNATO · voce DA\_ORDINARE|
+|Voci da verificare|voci DA\_ORDINARE da verificare · nessuna voce da verificare|Richiesta di verifica · invio diretto|
+|Responsabile|ordinabile · fuori produzione|Scheda di nuovo in IN\_DIAGNOSI · scheda NON\_RIPARABILE (transizione 12)|
 |Decisione del cliente|richiesta di modifica · rifiuto · approvazione|Modifica del preventivo · scheda ANNULLATA (transizione 18) · approvazione|
-|Esito della modifica|solo disponibili o manodopera · nuovo ricambio esaurito · nuovo ricambio FUORI_PRODUZIONE|Reinvio con nuova notifica (15) · IN_VERIFICA_MAGAZZINO (16) · NON_RIPARABILE (17)|
-|Dopo l'approvazione|voci DA_ORDINARE presenti · nessuna voce DA_ORDINARE|IN_ATTESA_RICAMBI (21) · IN_RIPARAZIONE (20)|
+|Esito della modifica|solo disponibili o manodopera · nuovo ricambio esaurito · nuovo ricambio FUORI\_PRODUZIONE|Reinvio con nuova notifica (15) · IN\_VERIFICA\_MAGAZZINO (16) · NON\_RIPARABILE (17)|
+|Dopo l'approvazione|voci DA\_ORDINARE presenti · nessuna voce DA\_ORDINARE|IN\_ATTESA\_RICAMBI (21) · IN\_RIPARAZIONE (20)|
 |Seriale|scheda madre sostituita · seriale invariato|Aggiornamento del seriale · si prosegue|
-|Saldo alla consegna|RIPARATA · ANNULLATA · NON_RIPARABILE|max(0,00 €; totale − 10,00 €) · 0,00 € (trattenuti 10,00 €) · rimborso −10,00 €|
+|Saldo alla consegna|RIPARATA · ANNULLATA · NON\_RIPARABILE|max(0,00 €; totale − 10,00 €) · 0,00 € (trattenuti 10,00 €) · rimborso −10,00 €|
 
-**Note del diagramma.** Sono cinque. La prima ricorda che il Cliente è passivo e riceve la ricevuta e le tre notifiche simulate (Observer, Log4j, RI-03). La seconda descrive il ciclo della bozza e osserva che la diagnosi è sempre avviata prima della bozza (DA-05). La terza spiega la rinuncia anticipata (`registraRinuncia`), ammessa in ACCETTATA, IN_DIAGNOSI e IN_VERIFICA_MAGAZZINO, con scheda ANNULLATA e 10,00 € trattenuti (RF-15). La quarta richiama la guardia `isInviabile()` dell'invio. La quinta spiega la scelta della strategia di saldo.
+**Note del diagramma.** Sono cinque. La prima ricorda che il Cliente è passivo e riceve la ricevuta e le tre notifiche simulate (Observer, Log4j, RI-03). La seconda descrive il ciclo della bozza e osserva che la diagnosi è sempre avviata prima della bozza (DA-05). La terza spiega la rinuncia anticipata (`registraRinuncia`), ammessa in ACCETTATA, IN\_DIAGNOSI e IN\_VERIFICA\_MAGAZZINO, con scheda ANNULLATA e 10,00 € trattenuti (RF-15). La quarta richiama la guardia `isInviabile()` dell'invio. La quinta spiega la scelta della strategia di saldo.
 
 **Coerenza con gli altri modelli**
 
-* **State machine (§2.3):** 27 transizioni su 29 sono disegnate. La 13 (rinuncia da IN_VERIFICA_MAGAZZINO) è solo nella nota sulla rinuncia; la 3 (ricambio aggiunto da ACCETTATA) non è disegnata, perché il diagramma fa sempre passare dalla diagnosi (DA-05). La transizione 29 coincide con il nodo finale. Gli stati e i valori delle azioni coincidono con le azioni di ingresso del §2.3: RIPARATA, NON_RIPARABILE e IN_ATTESA_APPROVAZIONE producono ciascuno la notifica prevista, anche in caso di rientro dopo la modifica.
+* **State machine (§2.3):** 27 transizioni su 29 sono disegnate. La 13 (rinuncia da IN\_VERIFICA\_MAGAZZINO) è solo nella nota sulla rinuncia; la 3 (ricambio aggiunto da ACCETTATA) non è disegnata, perché il diagramma fa sempre passare dalla diagnosi (DA-05). La transizione 29 coincide con il nodo finale. Gli stati e i valori delle azioni coincidono con le azioni di ingresso del §2.3: RIPARATA, NON\_RIPARABILE e IN\_ATTESA\_APPROVAZIONE producono ciascuno la notifica prevista, anche in caso di rientro dopo la modifica.
 * **Sequence diagram (§2.4):** `sequenceAccettazione` corrisponde al passo 1; `sequencePreventivo` ai passi 2, 3 e 4 e all'approvazione del passo 5; `sequenceOrdinePezzoRicambio` all'ordine e alla ricezione del passo 5; `sequenceConsegna` ai passi 6 e 7. Valgono le stesse guardie: ricambio già fuori produzione prima della giacenza, preventivo inviabile (`isInviabile()`), saldo scelto dallo stato.
 * **Specifica e requisiti:** i tre flussi di eccezione del fuori produzione (in bozza, in verifica, in modifica), il rifiuto, la rinuncia, il seriale duplicato e la scheda già attiva sono disegnati (RF-02, RF-15, RF-16, RF-18). Il flusso «consegna in stato non ammesso» (§2.4.3) non è disegnato: sta solo nel sequence diagram, perché nell'activity ogni ramo parte dallo stato giusto.
 
-![Activity Diagram del flusso officina](Immagini/activityOfficina.svg)
+!\[Activity Diagram del flusso officina](Immagini/activityOfficina.svg)
 
 ### 2.6 Communication o timing diagram
 
-Per lo scenario **pezzo non in magazzino** (scenario S2 del Documento 3, Parte A) si usa un communication diagram e non un timing diagram: lo scenario coinvolge tutti e tre gli attori, più cambi di stato e la notifica Observer, mentre il timing diagram serve a mostrare vincoli di tempo che qui non ci sono. Il diagramma `communicationPezzoNonInMagazzino` (modello `Pezzo non in magazzino`, issue #34) parte da una scheda IN_DIAGNOSI con preventivo in BOZZA e arriva alla scheda IN_RIPARAZIONE. Mostra le stesse chiamate dei sequence diagram `sequencePreventivo` e `sequenceOrdinePezzoRicambio` per il solo percorso dello scenario, ma organizzate per collegamenti tra oggetti invece che per ordine nel tempo.
+Per lo scenario **pezzo non in magazzino** (scenario S2 del Documento 3, Parte A) si usa un communication diagram e non un timing diagram: lo scenario coinvolge tutti e tre gli attori, più cambi di stato e la notifica Observer, mentre il timing diagram serve a mostrare vincoli di tempo che qui non ci sono. Il diagramma `communicationPezzoNonInMagazzino` (modello `Pezzo non in magazzino`, issue #34) parte da una scheda IN\_DIAGNOSI con preventivo in BOZZA e arriva alla scheda IN\_RIPARAZIONE. Mostra le stesse chiamate dei sequence diagram `sequencePreventivo` e `sequenceOrdinePezzoRicambio` per il solo percorso dello scenario, ma organizzate per collegamenti tra oggetti invece che per ordine nel tempo.
 
 **Struttura**
 
-* **17 lifeline:** Tecnico Riparatore e Responsabile Magazzino; `menuTecnico` e `menuMagazzino` (livello `cli`, senza tipo perché le classi di `cli` non sono ancora nel modello, DA-04); i servizi `PreventivoService`, `SchedaService` e `MagazzinoService`; i repository `RicambioRepository` e `OrdineRepository`; le entità `SchedaRiparazione`, `Preventivo`, `VoceRicambio`, `Ricambio`, `OrdineAcquisto` e `Cliente`; `StatoSchedaState` e `SchedaObserver`.
+* **17 lifeline:** Tecnico Riparatore e Responsabile Magazzino; `menuTecnico` e `menuMagazzino` (livello `cli`, senza tipo perché le classi di `cli` sono nel codice ma non nel modello StarUML, DA-04); i servizi `PreventivoService`, `SchedaService` e `MagazzinoService`; i repository `RicambioRepository` e `OrdineRepository`; le entità `SchedaRiparazione`, `Preventivo`, `VoceRicambio`, `Ricambio`, `OrdineAcquisto` e `Cliente`; `StatoSchedaState` e `SchedaObserver`.
 * **76 messaggi** numerati in modo gerarchico, da 1 a 9.1.4 (profondità massima 7, per la notifica 5.1.2.1.2.2.1). I numeri da 1 a 9 sono le azioni degli attori; ogni livello successivo è una chiamata annidata nell'azione. La gerarchia è completa: ogni messaggio ha il suo padre e non ci sono numeri ripetuti. I messaggi creano due oggetti (`VoceRicambio` al passo 1.1.3.1.3.2 e `OrdineAcquisto` all'8.1.4) e il messaggio verso il Cliente è un segnale asincrono (la notifica simulata con Log4j).
 * **Esiti assunti** (nota del diagramma): `isFuoriProduzione()` falso, `isDisponibile()` falso (giacenza 0), `haVociDaOrdinare()` vero, `isInviabile()` vero, `isRicevuto()` falso.
 
@@ -292,36 +295,36 @@ Per lo scenario **pezzo non in magazzino** (scenario S2 del Documento 3, Parte A
 
 |N.|Azione|Catena di chiamate principale|Stato risultante|
 |-|-|-|-|
-|1|Il tecnico aggiunge alla bozza il ricambio esaurito|`PreventivoService.aggiungiRicambio` → `SchedaRiparazione` → `StatoSchedaState` (`isFuoriProduzione`, `aggiungiVoce`, `isDisponibile`) → creazione di `VoceRicambio`; `SchedaService.salva`|IN_DIAGNOSI (voce DA_ORDINARE, transizione 6)|
-|2|Richiede la verifica al magazzino|`PreventivoService.richiediVerificaMagazzino` → stato (`haVociDaOrdinare`, `cambiaStato`)|IN_VERIFICA_MAGAZZINO (7)|
+|1|Il tecnico aggiunge alla bozza il ricambio esaurito|`PreventivoService.aggiungiRicambio` → `SchedaRiparazione` → `StatoSchedaState` (`isFuoriProduzione`, `aggiungiVoce`, `isDisponibile`) → creazione di `VoceRicambio`; `SchedaService.salva`|IN\_DIAGNOSI (voce DA\_ORDINARE, transizione 6)|
+|2|Richiede la verifica al magazzino|`PreventivoService.richiediVerificaMagazzino` → stato (`haVociDaOrdinare`, `cambiaStato`)|IN\_VERIFICA\_MAGAZZINO (7)|
 |3|Il Responsabile consulta le schede da verificare|`MagazzinoService.schedeInVerifica` → `SchedaService.cercaPerStato`|—|
-|4|Conferma i ricambi ordinabili|`MagazzinoService.confermaRicambiOrdinabili` → stato (`getRicambiDaOrdinare`, `segnaOrdinabile` per ogni ricambio, `cambiaStato`)|IN_DIAGNOSI (8)|
-|5|Il tecnico invia il preventivo|`PreventivoService.inviaPreventivo` → stato (`isInviabile`, `cambiaStato`) → `Preventivo.invia` e `SchedaObserver.aggiorna` → notifica al Cliente|IN_ATTESA_APPROVAZIONE (10)|
-|6|Registra l'approvazione del cliente|`PreventivoService.approvaPreventivo` → stato (`approva`, `haVociDaOrdinare`, `cambiaStato`)|IN_ATTESA_RICAMBI (19 e 21)|
+|4|Conferma i ricambi ordinabili|`MagazzinoService.confermaRicambiOrdinabili` → stato (`getRicambiDaOrdinare`, `segnaOrdinabile` per ogni ricambio, `cambiaStato`)|IN\_DIAGNOSI (8)|
+|5|Il tecnico invia il preventivo|`PreventivoService.inviaPreventivo` → stato (`isInviabile`, `cambiaStato`) → `Preventivo.invia` e `SchedaObserver.aggiorna` → notifica al Cliente|IN\_ATTESA\_APPROVAZIONE (10)|
+|6|Registra l'approvazione del cliente|`PreventivoService.approvaPreventivo` → stato (`approva`, `haVociDaOrdinare`, `cambiaStato`)|IN\_ATTESA\_RICAMBI (19 e 21)|
 |7|Il Responsabile consulta le schede in attesa di ricambi|`MagazzinoService.schedeInAttesaRicambi` → `SchedaService.cercaPerStato`|—|
-|8|Emette l'ordine di acquisto|`MagazzinoService.emettiOrdine` → `Preventivo.getRicambiDaOrdinare`, creazione di `OrdineAcquisto`, `SchedaRiparazione.registraOrdine` → `impostaOrdine`|IN_ATTESA_RICAMBI, ordine IN_CORSO (22)|
-|9|Registra la ricezione dell'ordine|`MagazzinoService.registraRicezioneOrdine` → `OrdineRepository.trovaPerId`, `getSchedaAssociata`, stato (`isRicevuto`, `registraRicezione`, `assegnaRicambiOrdinati`, `cambiaStato`)|IN_RIPARAZIONE (23)|
+|8|Emette l'ordine di acquisto|`MagazzinoService.emettiOrdine` → `Preventivo.getRicambiDaOrdinare`, creazione di `OrdineAcquisto`, `SchedaRiparazione.registraOrdine` → `impostaOrdine`|IN\_ATTESA\_RICAMBI, ordine IN\_CORSO (22)|
+|9|Registra la ricezione dell'ordine|`MagazzinoService.registraRicezioneOrdine` → `OrdineRepository.trovaPerId`, `getSchedaAssociata`, stato (`isRicevuto`, `registraRicezione`, `assegnaRicambiOrdinati`, `cambiaStato`)|IN\_RIPARAZIONE (23)|
 
 **Coerenza con gli altri modelli**
 
 * **Sequence diagram:** le 49 coppie (tipo del ricevente, operazione) del communication diagram compaiono tutte in `sequencePreventivo` o in `sequenceOrdinePezzoRicambio` (controllo automatico sul file `.mdj`). Una semplificazione: il passo 1.1.2 chiama `RicambioRepository.trovaPerCodice` direttamente, mentre il sequence passa dal metodo privato `PreventivoService.trovaRicambio`.
 * **Class diagram (§2.2):** 64 messaggi su 76 hanno il tag `operazione`, che punta all'operazione reale del class diagram di design (inclusi i due costruttori di `VoceRicambio` e `OrdineAcquisto`). Gli altri 12 sono le 9 azioni degli attori, i 2 getter (`getPreventivo()` e `getSchedaAssociata()`, non modellati come operazioni nel class diagram) e la notifica Log4j.
-* **State machine (§2.3):** gli stati attraversati (IN_DIAGNOSI → IN_VERIFICA_MAGAZZINO → IN_DIAGNOSI → IN_ATTESA_APPROVAZIONE → IN_ATTESA_RICAMBI → IN_RIPARAZIONE) usano le transizioni 6, 7, 8, 10, 19, 21, 22 e 23.
+* **State machine (§2.3):** gli stati attraversati (IN\_DIAGNOSI → IN\_VERIFICA\_MAGAZZINO → IN\_DIAGNOSI → IN\_ATTESA\_APPROVAZIONE → IN\_ATTESA\_RICAMBI → IN\_RIPARAZIONE) usano le transizioni 6, 7, 8, 10, 19, 21, 22 e 23.
 * **AD-03:** ogni servizio termina con `SchedaService.salva`, che delega a `SchedaRepository.salva` e salva in una sola transazione scheda, stati, preventivo, voci, ordine e giacenza e reperibilità dei ricambi coinvolti (nota del diagramma). Anche `cercaPerId` e `cercaPerStato` passano da `SchedaRepository`.
 
-![Communication Diagram – pezzo non in magazzino](Immagini/communicationPezzoNonInMagazzino.svg)
+!\[Communication Diagram – pezzo non in magazzino](Immagini/communicationPezzoNonInMagazzino.svg)
 
 ### 2.7 Package diagram e component diagram
 
-La struttura dei package è nel modello StarUML (`design / it / unibg / techrepair`) ed è descritta nel §3.3: `dominio`, `saldo`, `notifica`, `repository`, `servizi` e `persistenza` (ancora vuoto). Non esiste ancora un package diagram disegnato: si ricava trascinando i package in un nuovo diagramma e mostrando le dipendenze del §3.3.1. I package `cli` e `app` non sono nel modello (DA-04). Se si modifica il modello in StarUML, l'issue richiede la label *Critical Section* e va messa in sequenza con le altre.
+La struttura dei package è nel modello StarUML (`design / it / unibg / techrepair`) ed è descritta nel §3.3: `dominio`, `saldo`, `notifica`, `repository`, `servizi` e `persistenza` (ancora vuoto). Non esiste ancora un package diagram disegnato: si ricava trascinando i package in un nuovo diagramma e mostrando le dipendenze del §3.3.1. I package `cli` e `app` sono nel codice dal 13/12/2026 (issue #49) ma non nel modello (DA-04, chiusa). Se si modifica il modello in StarUML, l'issue richiede la label *Critical Section* e va messa in sequenza con le altre.
 
-<!-- ![Package Diagram](Immagini/packageDiagram.svg) -->
+<!-- !\[Package Diagram](Immagini/packageDiagram.svg) -->
 
-<!-- ![Component Diagram](Immagini/componentDiagram.svg) -->
+<!-- !\[Component Diagram](Immagini/componentDiagram.svg) -->
 
-> **DA COMPLETARE** · *Si aspetta:* il package diagram (dal modello esistente), la decisione su `cli` e `app` (DA-04) e, dopo la generazione del codice, il component diagram · *Da:* WP4 (package e component) · *Quando:* sprint 3 (8-21/12)
+> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* il package diagram (dal modello esistente; se si vuole, con `app` e `cli` aggiunti a mano) e, dopo la generazione del codice, il component diagram · \*Da:\* WP4 (package e component) · \*Quando:\* sprint 3 (8-21/12)
 
-## 3. Software Architecture
+## 3\. Software Architecture
 
 ### 3.1 Contesto e driver architetturali
 
@@ -371,22 +374,22 @@ I livelli e i package che li realizzano, con i nomi del modello StarUML:
 
 |Livello|Responsabilità|Package|
 |-|-|-|
-|Presentazione|Menu di scelta ruolo, lettura dell'input, stampa dei risultati e dei messaggi d'errore. Nessuna regola di business|`cli` (non ancora nel modello)|
+|Presentazione|Menu di scelta ruolo, lettura dell'input, stampa dei risultati e dei messaggi d'errore. Nessuna regola di business|`cli` (nel codice, non nel modello)|
 |Logica applicativa|Quattro servizi che orchestrano entità e repository: `ClienteService`, `SchedaService`, `PreventivoService`, `MagazzinoService`|`servizi`|
 |Dominio|Entità, enumerazioni, regole di integrità, pattern State, interfaccia `SchedaObserver`, validazione ed eccezioni; il calcolo del saldo (pattern Strategy) è in un package a parte|`dominio`, `saldo`|
 |Adattatori del dominio|`notifica` implementa l'interfaccia `SchedaObserver`; `repository` contiene i contratti di accesso ai dati, definiti dal dominio e implementati dalla persistenza|`notifica`, `repository`|
 |Persistenza|Implementazione JDBC dei repository sul database embedded|`persistenza` (ancora vuoto)|
 
-I package `notifica` e `repository` applicano l'inversione delle dipendenze: il dominio definisce le interfacce e non conosce chi le realizza, quindi `servizi` e `dominio` non dipendono né dal database né dal canale di notifica. Un package aggiuntivo, `app` (non ancora nel modello), contiene l'avvio dell'applicazione e assembla i componenti: crea le implementazioni di `persistenza` e `notifica` e le passa ai servizi. Non è un livello, ma è l'unico punto che conosce tutti gli altri.
+I package `notifica` e `repository` applicano l'inversione delle dipendenze: il dominio definisce le interfacce e non conosce chi le realizza, quindi `servizi` e `dominio` non dipendono né dal database né dal canale di notifica. Un package aggiuntivo, `app` (nel codice, non nel modello), contiene l'avvio dell'applicazione e assembla i componenti: crea le implementazioni di `persistenza` e `notifica` e le passa ai servizi. Non è un livello, ma è l'unico punto che conosce tutti gli altri.
 
 ### 3.3 Struttura a package
 
-> **Adottata nel modello:** questa è la struttura dei package del class diagram di design (file `TR_DiagramsUML.mdj` del 26/11/2026), che sostituisce la proposta iniziale (`domain`, `service`, `persistence`, con `saldo` e `repository` come sotto-package di `domain`). Va approvata dal team insieme ad AD-01. Il package radice è `it.unibg.techrepair`; il codice è un solo progetto Maven (`Codice/techrepair`, `groupId` `it.unibg`, `artifactId` `techrepair`, Java 17), con questa stessa struttura a package.
+> \*\*Adottata nel modello:\*\* questa è la struttura dei package del class diagram di design (file `TR\_DiagramsUML.mdj` del 26/11/2026), che sostituisce la proposta iniziale (`domain`, `service`, `persistence`, con `saldo` e `repository` come sotto-package di `domain`). Va approvata dal team insieme ad AD-01. Il package radice è `it.unibg.techrepair`; il codice è un solo progetto Maven (`Codice/techrepair`, `groupId` `it.unibg`, `artifactId` `techrepair`, Java 17), con questa stessa struttura a package.
 
 ```
 it.unibg.techrepair
-├── app           avvio dell'applicazione e assemblaggio dei componenti (non ancora nel modello)
-├── cli           interfaccia console (non ancora nel modello)
+├── app           avvio dell'applicazione e assemblaggio dei componenti (nel codice: classe App; non nel modello)
+├── cli           interfaccia console (nel codice: MenuPrincipale, MenuTecnico, MenuMagazzino; non nel modello)
 ├── servizi       ClienteService, SchedaService, PreventivoService, MagazzinoService
 ├── dominio       entità, enumerazioni, State, SchedaObserver, Validatore, eccezioni
 ├── saldo         pattern Strategy per il calcolo del saldo
@@ -424,7 +427,7 @@ Con queste dipendenze i servizi usano le interfacce dei repository e non conosco
 * **Strategy:** `saldo` non dipende da nessuno, perché le strategie ricevono l'importo (`BigDecimal`) e non l'entità. La strategia è scelta dalle tre classi di stato `RiparataState`, `AnnullataState` e `NonRiparabileState` nell'operazione `consegna`, e non dal servizio come ipotizzato all'inizio. Per questo `dominio` dipende da `saldo` (una sola direzione).
 * **Repository:** le interfacce usano i tipi del dominio e il dominio non conosce i repository.
 
-> **DA COMPLETARE** · *Si aspetta:* approvazione del team sulla struttura a package (di fatto già adottata dal codice generato); classi dei package `cli` e `app` (DA-04); classi di `persistenza` · *Da:* riunione del lunedì; implementazione dei livelli mancanti · *Quando:* sprint 3
+> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* approvazione del team sulla struttura a package (di fatto già adottata dal codice generato); completamento di `app` (collegamento ai servizi e avvio del menu) e classi di `persistenza` · \*Da:\* riunione del lunedì; implementazione dei livelli mancanti · \*Quando:\* sprint 3
 
 ### 3.4 Decisioni architetturali
 
@@ -466,7 +469,7 @@ Le decisioni importanti sono registrate con uno schema fisso (problema, decision
 |Presupposti|Un operatore alla volta; dati che devono sopravvivere al riavvio (RQ-02)|
 |Alternative|File piatti (poco affidabili per l'integrità), database con server esterno (violerebbe RI-02 e RQ-06)|
 |Motivazione|Portabilità, integrità, sostituibilità del database|
-|Implicazioni|Criteri: solo dipendenza Maven (soddisfatto); file in percorso relativo (il `.gitignore` esclude `data/` e `*.db`: da confermare nel codice di `persistenza`); importi decimali esatti: SQLite non ha un tipo decimale, quindi gli importi si salvano come interi in centesimi (`INTEGER`), come verifica `DatabaseSetupTest` (10,00 € diventa 1000 centesimi e torna `BigDecimal` con due decimali); transazioni (previste in `SchedaRepository.salva`); licenza libera. Le entità espongono `setId...` e factory `ricostruisci` per il caricamento dal database (compromesso sull'information hiding, §2.2)|
+|Implicazioni|Criteri: solo dipendenza Maven (soddisfatto); file in percorso relativo (il `.gitignore` esclude `data/` e `\*.db`: da confermare nel codice di `persistenza`); importi decimali esatti: SQLite non ha un tipo decimale, quindi gli importi si salvano come interi in centesimi (`INTEGER`), come verifica `DatabaseSetupTest` (10,00 € diventa 1000 centesimi e torna `BigDecimal` con due decimali); transazioni (previste in `SchedaRepository.salva`); licenza libera. Le entità espongono `setId...` e factory `ricostruisci` per il caricamento dal database (compromesso sull'information hiding, §2.2)|
 |Appunti|Corrisponde allo stile Repository (§3.2)|
 
 **AD-04 – Tre design pattern: State, Strategy, Observer**
@@ -492,7 +495,7 @@ Le decisioni importanti sono registrate con uno schema fisso (problema, decision
 |Presupposti|Le notifiche sono simulate, nessun invio reale|
 |Alternative|`System.out.println` (vietato), `java.util.logging`|
 |Motivazione|Requisito del Project Plan e del Documento 3|
-|Implicazioni|Dipendenze `log4j-api` e `log4j-core` nel `pom.xml`; configurazione senza percorsi assoluti, anche per il FileAppender. Nel codice (28/11/2026) il `log4j2.xml` configura solo il root logger con Console e file `logs/techrepair.log`: il logger dedicato alle notifiche non è ancora configurato (DA-06)|
+|Implicazioni|Dipendenze `log4j-api` e `log4j-core` nel `pom.xml`; configurazione senza percorsi assoluti, anche per il FileAppender. Dal 13/12/2026 (issue #49) il `log4j2.xml` configura il logger dedicato `it.unibg.techrepair.notifica` (Console e file `logs/techrepair.log`, `additivity=false`) e lascia il root logger solo su file; un test (`AppTest`) verifica la configurazione e il percorso relativo (DA-06, chiusa)|
 |Appunti|Log4j, JUnit e il driver del database sono le librerie esterne Maven del progetto|
 
 **AD-06 – Generazione del codice una sola volta da StarUML (MDA parziale)**
@@ -541,9 +544,9 @@ Le decisioni importanti sono registrate con uno schema fisso (problema, decision
 |DA-01|Prodotto del database embedded|—|Chiusa: SQLite con driver `sqlite-jdbc` (AD-03, PR #43)|
 |DA-02|Notifiche su console senza usare `System.out` fuori da `cli`|Conferma del team|Chiusa nel modello: `NotificaClienteObserver` usa un logger Log4j con ConsoleAppender e FileAppender (AD-05). Resta la riserva del punto 5 del §2.2: `SchedaService` ha un solo osservatore|
 |DA-03|Package radice e numero di progetti Maven|—|Chiusa: radice `it.unibg.techrepair`, un solo progetto Maven in `Codice/techrepair`|
-|DA-04|Le classi di `cli` e di `app` non sono nel modello|Team|Scriverle a mano sul codice già generato: sono console e avvio. Nel codice esiste solo `App`, che stampa il log di avvio ed è nel package radice `it.unibg.techrepair` e non in `app`: va deciso se spostarla|
-|DA-05|Ricambio fuori produzione aggiunto allo stato ACCETTATA (§2.3, punto 1)|Team, con aggiornamento della Specifica (§5)|Aggiungere la guardia anche alla transizione da ACCETTATA e una transizione verso NON_RIPARABILE, oppure far passare la scheda sempre da IN_DIAGNOSI. Sequence, activity e communication diagram seguono già la seconda opzione|
-|DA-06|Configurazione Log4j: il `log4j2.xml` del codice ha solo il root logger con Console e file, quindi anche i log tecnici vanno in console e si mescolano al menu della `cli`|Team|Un logger dedicato alle notifiche (`it.unibg.techrepair.notifica`) con Console e file, e il root logger solo su file|
+|DA-04|Le classi di `cli` e di `app` non sono nel modello|Team|Scriverle a mano sul codice già generato: sono console e avvio. **Chiusa (13/12/2026, issue #49):** `App` spostata in `it.unibg.techrepair.app`; `cli` scritta a mano con `MenuPrincipale`, `MenuTecnico` e `MenuMagazzino`. I due package restano fuori dal modello StarUML|
+|DA-05|Ricambio fuori produzione aggiunto allo stato ACCETTATA (§2.3, punto 1)|Team, con aggiornamento della Specifica (§5)|Aggiungere la guardia anche alla transizione da ACCETTATA e una transizione verso NON\_RIPARABILE, oppure far passare la scheda sempre da IN\_DIAGNOSI. Sequence, activity e communication diagram seguono già la seconda opzione|
+|DA-06|Configurazione Log4j: il `log4j2.xml` del codice ha solo il root logger con Console e file, quindi anche i log tecnici vanno in console e si mescolano al menu della `cli`|Team|Un logger dedicato alle notifiche (`it.unibg.techrepair.notifica`) con Console e file, e il root logger solo su file. **Chiusa (13/12/2026, issue #49):** configurazione adottata nel `log4j2.xml`|
 
 ### 3.5 Viste architetturali
 
@@ -582,9 +585,9 @@ Si usa una valutazione a scenari in forma ridotta, senza un ATAM completo. Gli s
 * **Rischi:** cicli tra package causati da State e Observer, assenti nel modello ma possibili nel codice (§3.3.3); un servizio che accumula troppe responsabilità: `SchedaService` ha 14 operazioni ed è il candidato God class da tenere d'occhio con le metriche (§4.3, §4.4.5).
 La valutazione è fatta sul progetto e non sul codice: può solo prevedere il comportamento del sistema.
 
-> **DA COMPLETARE** · *Si aspetta:* verifica sul codice (cicli, dipendenze e scenari di cambiamento) · *Da:* Responsabile sviluppo e test, con JDepend o Structure101 · *Quando:* sprint 4 (22/12 – 4/1)
+> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* verifica sul codice (cicli, dipendenze e scenari di cambiamento) · \*Da:\* Responsabile sviluppo e test, con JDepend o Structure101 · \*Quando:\* sprint 4 (22/12 – 4/1)
 
-## 4. Software Design
+## 4\. Software Design
 
 ### 4.1 Approccio
 
@@ -612,6 +615,7 @@ I principi di progetto seguenti diventano regole del team (proposta, da approvar
 * **Validazione.** Le regole di RF-18 stanno nel dominio e nei servizi, non nella console: così si testano con JUnit senza input da tastiera.
 
 **Applicazione nel class diagram di design** (verificata sul modello del 26/11/2026)
+
 * **Astrazione:** le parti che variano stanno dietro interfacce o classi astratte: cinque repository, `CalcoloSaldoStrategy`, `SchedaObserver`, `StatoSchedaState`.
 * **Information hiding:** tutti gli attributi sono `private`; 11 operazioni sono `package-private`. Eccezioni documentate: sei metodi `setId...` pubblici e tre factory statiche `ricostruisci`, che servono a `persistenza` per caricare le entità (AD-03).
 * **Ripartizione delle responsabilità:** le invarianti stanno nelle entità (`Ricambio.impegna` richiede giacenza positiva, `Preventivo.verificaModificabile` blocca i preventivi approvati o rifiutati, `Dispositivo.aggiungiScheda` impedisce una seconda scheda attiva); i servizi orchestrano più entità e repository.
@@ -676,9 +680,9 @@ Dagli `import` del codice generato (`main` al commit `f6d71d3`; 2.776 righe, com
 
 * **Cicli:** nessuno tra i package del codice generato.
 * **Differenze:** il codice contiene un sottoinsieme delle dipendenze del modello, perché i corpi dei metodi sono ancora vuoti (190 metodi con `TODO implement here`). La dipendenza `dominio → saldo` comparirà quando le classi `RiparataState`, `AnnullataState` e `NonRiparabileState` scriveranno `consegna`; anche la differenza di una dipendenza in `servizi` è di questo tipo. A, Nc, Na e I dei package `repository`, `notifica` e `servizi` coincidono con il modello.
-* Il package radice contiene solo `App` (nessuna dipendenza).
+* Il package radice contiene solo `App` (nessuna dipendenza). Dal 13/12/2026 (issue #49) `App` è nel package `app` e il package radice è vuoto; le nuove dipendenze (`app` → `cli`, `servizi`; `cli` → `servizi`, `dominio`) rispettano il §3.3.1 e non creano cicli.
 
-> **DA COMPLETARE** · *Si aspetta:* CBO, RFC, LCOM, complessità ciclomatica e righe di codice, che richiedono i corpi dei metodi; ricalcolo di Ca, Ce e I con JDepend o Structure101 quando i corpi sono scritti · *Da:* Responsabile sviluppo e test · *Quando:* sprint 4. Da decidere in riunione dove riportare i valori: in questo documento (design) o nel Documento 5 (il Project Plan assegna le metriche al WP6)
+> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* CBO, RFC, LCOM, complessità ciclomatica e righe di codice, che richiedono i corpi dei metodi; ricalcolo di Ca, Ce e I con JDepend o Structure101 quando i corpi sono scritti · \*Da:\* Responsabile sviluppo e test · \*Quando:\* sprint 4. Da decidere in riunione dove riportare i valori: in questo documento (design) o nel Documento 5 (il Project Plan assegna le metriche al WP6)
 
 ### 4.4 Design pattern
 
@@ -687,7 +691,7 @@ Ogni pattern è descritto con contesto, problema e soluzione, poi l'applicazione
 #### 4.4.1 State
 
 * **Contesto:** la scheda attraversa dieci stati; la Specifica ha 23 righe di transizione, che nel diagramma sono 29 transizioni (§2.3). Le operazioni ammesse dipendono dallo stato.
-* **Problema:** evitare `if`/`switch` sullo stato ripetuti in ogni operazione e impedire le operazioni illegali (modificare il preventivo in IN_RIPARAZIONE, consegnare in IN_DIAGNOSI).
+* **Problema:** evitare `if`/`switch` sullo stato ripetuti in ogni operazione e impedire le operazioni illegali (modificare il preventivo in IN\_RIPARAZIONE, consegnare in IN\_DIAGNOSI).
 * **Soluzione:** ogni stato è un oggetto che decide quali operazioni sono ammesse e quale stato segue; la scheda delega allo stato corrente. Le operazioni non consentite sollevano un'eccezione.
 * **Applicazione:** `StatoSchedaState` è una classe astratta (nome distinto dall'enumerazione `StatoScheda` per evitare collisioni nella generazione). Dichiara le 18 operazioni di evento e il comportamento predefinito di ciascuna è sollevare `OperazioneNonConsentitaException` tramite `nonConsentita(scheda, operazione)`; le dieci classi concrete ridefiniscono solo le operazioni ammesse. `SchedaRiparazione` espone le stesse 18 operazioni e delega allo stato corrente; `cambiaStato` aggiorna sia l'oggetto stato sia l'enumerazione `statoCorrente` (il valore persistito) e aggiunge un `CambioStato` con data e ora. `StatoSchedaState.daStato(StatoScheda)` ricostruisce l'oggetto stato dal valore salvato. Guardie ed effetti sulle scorte seguono la tabella della Specifica (§5) e il diagramma del §2.3. Nel codice generato `StatoSchedaState` e le dieci classi concrete sono `package-private`, mentre entità, servizi e interfacce sono pubblici.
 * **Requisiti:** RV-04, RF-08, RF-13, RF-15, RF-16.
@@ -697,14 +701,14 @@ Operazioni ammesse da ciascuno stato (coincidono con gli eventi del diagramma, c
 |Stato|Classe|Operazioni ridefinite|
 |-|-|-|
 |ACCETTATA|`AccettataState`|`avviaDiagnosi`, `impostaCostoManodopera`, `aggiungiRicambio`, `rinuncia`|
-|IN_DIAGNOSI|`InDiagnosiState`|`registraDiagnosi`, `impostaCostoManodopera`, `aggiungiRicambio`, `rimuoviRicambio`, `richiediVerificaMagazzino`, `inviaPreventivo`, `rinuncia`|
-|IN_VERIFICA_MAGAZZINO|`InVerificaMagazzinoState`|`confermaRicambiOrdinabili`, `segnalaFuoriProduzione`, `rinuncia`|
-|IN_ATTESA_APPROVAZIONE|`InAttesaApprovazioneState`|`modificaPreventivo`, `approvaPreventivo`, `rifiutaPreventivo`|
-|IN_ATTESA_RICAMBI|`InAttesaRicambiState`|`registraOrdine`, `registraRicezioneOrdine`|
-|IN_RIPARAZIONE|`InRiparazioneState`|`aggiornaSeriale`, `chiudiRiparazione`|
+|IN\_DIAGNOSI|`InDiagnosiState`|`registraDiagnosi`, `impostaCostoManodopera`, `aggiungiRicambio`, `rimuoviRicambio`, `richiediVerificaMagazzino`, `inviaPreventivo`, `rinuncia`|
+|IN\_VERIFICA\_MAGAZZINO|`InVerificaMagazzinoState`|`confermaRicambiOrdinabili`, `segnalaFuoriProduzione`, `rinuncia`|
+|IN\_ATTESA\_APPROVAZIONE|`InAttesaApprovazioneState`|`modificaPreventivo`, `approvaPreventivo`, `rifiutaPreventivo`|
+|IN\_ATTESA\_RICAMBI|`InAttesaRicambiState`|`registraOrdine`, `registraRicezioneOrdine`|
+|IN\_RIPARAZIONE|`InRiparazioneState`|`aggiornaSeriale`, `chiudiRiparazione`|
 |RIPARATA|`RiparataState`|`consegna` (strategia `SaldoRiparazioneCompletataStrategy`)|
 |ANNULLATA|`AnnullataState`|`consegna` (strategia `SaldoSchedaAnnullataStrategy`)|
-|NON_RIPARABILE|`NonRiparabileState`|`consegna` (strategia `RimborsoNonRiparabileStrategy`)|
+|NON\_RIPARABILE|`NonRiparabileState`|`consegna` (strategia `RimborsoNonRiparabileStrategy`)|
 |CHIUSA|`ChiusaState`|Nessuna|
 
 #### 4.4.2 Strategy
@@ -712,13 +716,14 @@ Operazioni ammesse da ciascuno stato (coincidono con gli eventi del diagramma, c
 * **Contesto:** alla consegna il saldo si calcola in modo diverso secondo l'esito.
 * **Problema:** isolare l'algoritmo monetario (RQ-01), renderlo testabile da solo ed evitare una catena di `if` nel servizio di consegna.
 * **Soluzione:** una famiglia di algoritmi dietro la stessa interfaccia, scelta da chi la usa.
-* **Applicazione:** interfaccia `CalcoloSaldoStrategy` nel package `saldo`, con la costante `COSTO_DIAGNOSI` (10,00 €) e una sola operazione `calcolaSaldo(totalePreventivo)`, e tre strategie concrete. A scegliere la strategia sono le tre classi di stato che ammettono la consegna, nella loro operazione `consegna`:
+* **Applicazione:** interfaccia `CalcoloSaldoStrategy` nel package `saldo`, con la costante `COSTO\_DIAGNOSI` (10,00 €) e una sola operazione `calcolaSaldo(totalePreventivo)`, e tre strategie concrete. A scegliere la strategia sono le tre classi di stato che ammettono la consegna, nella loro operazione `consegna`:
 
 |Strategia|Esito|Scelta da|Saldo|
 |-|-|-|-|
 |`SaldoRiparazioneCompletataStrategy`|Riparata|`RiparataState`|max(0 €, totale − 10 €)|
 |`SaldoSchedaAnnullataStrategy`|Annullata|`AnnullataState`|0 €|
 |`RimborsoNonRiparabileStrategy`|Non riparabile|`NonRiparabileState`|−10 € (rimborso)|
+
 * **Requisiti:** RF-14, RQ-01.
 * **Casi limite per i test:** totale 25 € dà saldo 15 €; totale 10 € dà 0 €; totale 7 € dà 0 €; annullata dà 0 €; non riparabile dà −10 €.
 * **Punto di attenzione:** la strategia riceve l'importo e non l'entità, per non creare cicli: `saldo` ha Ce = 0 (§4.3).
@@ -728,7 +733,7 @@ Operazioni ammesse da ciascuno stato (coincidono con gli eventi del diagramma, c
 * **Contesto:** tre eventi producono una notifica simulata al cliente: invio del preventivo (anche in caso di modifica), impossibilità di riparare per ricambio fuori produzione, riparazione completata.
 * **Problema:** la scheda non deve sapere come né dove notificare (log, console, in futuro email o SMS) e deve poter aggiungere canali senza modifiche (scenario CC3).
 * **Soluzione:** la scheda (soggetto) avvisa gli osservatori registrati a ogni evento; ciascun osservatore decide cosa farne.
-* **Applicazione:** interfaccia `SchedaObserver` con l'operazione `aggiorna(scheda, evento)` e enumerazione `EventoScheda` (PREVENTIVO_INVIATO, RICAMBIO_FUORI_PRODUZIONE, RIPARAZIONE_COMPLETATA). `SchedaRiparazione` tiene gli osservatori registrati (`aggiungiOsservatore`, `rimuoviOsservatore`) e li avvisa con `notificaOsservatori`, nelle azioni di ingresso degli stati IN_ATTESA_APPROVAZIONE, NON_RIPARABILE e RIPARATA (§2.3). L'implementazione `NotificaClienteObserver`, nel package `notifica`, compone il messaggio e lo scrive con un logger Log4j dedicato con ConsoleAppender e FileAppender: così la notifica compare in console e resta tracciata su file (DA-02 chiusa, AD-05). `SchedaService` riceve un osservatore nel costruttore.
+* **Applicazione:** interfaccia `SchedaObserver` con l'operazione `aggiorna(scheda, evento)` e enumerazione `EventoScheda` (PREVENTIVO\_INVIATO, RICAMBIO\_FUORI\_PRODUZIONE, RIPARAZIONE\_COMPLETATA). `SchedaRiparazione` tiene gli osservatori registrati (`aggiungiOsservatore`, `rimuoviOsservatore`) e li avvisa con `notificaOsservatori`, nelle azioni di ingresso degli stati IN\_ATTESA\_APPROVAZIONE, NON\_RIPARABILE e RIPARATA (§2.3). L'implementazione `NotificaClienteObserver`, nel package `notifica`, compone il messaggio e lo scrive con un logger Log4j dedicato con ConsoleAppender e FileAppender: così la notifica compare in console e resta tracciata su file (DA-02 chiusa, AD-05). `SchedaService` riceve un osservatore nel costruttore.
 * **Requisiti:** RF-06, RF-12, RF-16, RI-03, RV-02.
 * **Punto di attenzione:** `SchedaService` accetta un solo osservatore; per più canali serve un osservatore composito (§2.2, punto 5).
 
@@ -740,9 +745,9 @@ Operazioni ammesse da ciascuno stato (coincidono con gli eventi del diagramma, c
 |Strategy|`saldo` (scelta in `dominio`)|`classDiagramDesignStrategyObserver`|
 |Observer|Interfaccia in `dominio`, implementazione in `notifica`|`classDiagramDesignStrategyObserver`|
 
-![Pattern State](Immagini/classDiagramDesignState.svg)
+!\[Pattern State](Immagini/classDiagramDesignState.svg)
 
-![Pattern Strategy e Observer](Immagini/classDiagramDesignStrategyObserver.svg)
+!\[Pattern Strategy e Observer](Immagini/classDiagramDesignStrategyObserver.svg)
 
 Verificato sul codice generato (28/11/2026): le classi dei tre pattern stanno nei package indicati nella tabella.
 
@@ -763,8 +768,8 @@ I subordinati dei package del modello sono quelli del class diagram di design; `
 
 |Package|Tipo|Scopo|Funzione|Subordinati|
 |-|-|-|-|-|
-|`app`|Package di avvio|Avviare l'applicazione|Crea le implementazioni di `persistenza` e `notifica`, i servizi, e avvia la console|Classe `App`: oggi nel package radice e limitata al log di avvio (DA-04)|
-|`cli`|Package|Interazione con gli operatori (RI-01)|Menu di scelta ruolo, menu del Tecnico e del Responsabile Magazzino, lettura dell'input, stampa dei risultati e degli errori|Menu principale, menu Tecnico, menu Magazzino|
+|`app`|Package di avvio|Avviare l'applicazione|Crea le implementazioni di `persistenza` e `notifica`, i servizi, e avvia la console|Classe `App` (package `app`): oggi stampa il log di avvio ed espone `creaMenuPrincipale`, che assembla il menu dai servizi; il collegamento con `persistenza` e `notifica` e l'avvio del menu si aggiungono in sprint 3|
+|`cli`|Package|Interazione con gli operatori (RI-01)|Menu di scelta ruolo, menu del Tecnico e del Responsabile Magazzino, lettura dell'input, stampa dei risultati e degli errori|`MenuPrincipale` (pubblica), `MenuTecnico` e `MenuMagazzino` (visibili solo nel package `cli`); nel codice, non nel modello|
 |`servizi`|Package|Casi d'uso|Orchestra entità e repository: anagrafica e accettazione, ciclo di vita e consegna, preventivo, catalogo, verifica e ordini|`ClienteService`, `SchedaService`, `PreventivoService`, `MagazzinoService`, `ElementoNonTrovatoException`|
 |`dominio`|Package|Modello del dominio|Entità, enumerazioni, regole di integrità, State, interfaccia Observer, validazione|Cliente, Dispositivo, SchedaRiparazione, CambioStato, Preventivo, VoceRicambio, Ricambio, OrdineAcquisto, Pagamento, otto enumerazioni, `StatoSchedaState` e dieci stati, `SchedaObserver`, `Validatore`, `DatiNonValidiException`, `OperazioneNonConsentitaException`|
 |`saldo`|Package|Calcolo del saldo|Strategy per gli esiti|`CalcoloSaldoStrategy` e le tre strategie concrete|
@@ -782,15 +787,15 @@ Le dipendenze tra package sono nella tabella del §3.3.1. Risorse esterne:
 |`notifica`|Log4j (`log4j-api`)|
 |`dominio`, `saldo`, `servizi`, `repository`|Solo JDK (`java.math.BigDecimal`, `java.time`), nel modello e nel codice generato|
 |`persistenza`|SQLite tramite `org.xerial:sqlite-jdbc` 3.54.1.0|
-|Configurazione|Log4j (`log4j-core` 2.26.1) con `log4j2.xml` in `src/main/resources`: Console e file `logs/techrepair.log` (percorso relativo, cartella esclusa da `.gitignore`)|
+|Configurazione|Log4j (`log4j-core` 2.26.1) con `log4j2.xml` in `src/main/resources`: logger `it.unibg.techrepair.notifica` su Console (formato `\[NOTIFICA] messaggio`) e file `logs/techrepair.log`; root logger solo su file (percorso relativo, cartella esclusa da `.gitignore`)|
 |Test|JUnit Jupiter 5.11.0 (BOM; `api`, `engine`, `params`); `log4j2-test.xml` solo con Console|
 |Build|Maven, Java 17 (`maven.compiler.release`), plugin a versione fissata|
 
-Nota sul logging: il root logger ha sia Console sia file, quindi anche i log tecnici arrivano in console e si mescolano ai menu della `cli`. Il logger dedicato alle notifiche previsto da AD-05 non è ancora configurato (DA-06).
+Nota sul logging: il root logger scrive solo su file, quindi i log tecnici non sporcano i menu della `cli`; in console compaiono solo le notifiche al cliente (AD-05, DA-06 chiusa).
 
 #### 4.5.3 Vista di interfaccia
 
-Operazioni pubbliche dal class diagram di design. `?` indica un risultato che può mancare (molteplicità 0..1), `[]` una lista.
+Operazioni pubbliche dal class diagram di design. `?` indica un risultato che può mancare (molteplicità 0..1), `\[]` una lista.
 
 **Repository** (package `repository`)
 
@@ -798,8 +803,8 @@ Operazioni pubbliche dal class diagram di design. `?` indica un risultato che pu
 |-|-|
 |`ClienteRepository`|`salva(cliente)`, `trovaPerCodiceFiscale(codiceFiscale): Cliente?`|
 |`DispositivoRepository`|`salva(dispositivo)`, `trovaPerSeriale(seriale): Dispositivo?`, `esisteSeriale(seriale): Boolean`|
-|`SchedaRepository`|`salva(scheda)`, `trovaPerId(idScheda): SchedaRiparazione?`, `trovaPerStato(stato): SchedaRiparazione[]`, `trovaPerCodiceFiscale(codiceFiscale): SchedaRiparazione[]`, `trovaPerSeriale(seriale): SchedaRiparazione[]`|
-|`RicambioRepository`|`salva(ricambio)`, `trovaPerCodice(codiceRicambio): Ricambio?`, `trovaTutti(): Ricambio[]`|
+|`SchedaRepository`|`salva(scheda)`, `trovaPerId(idScheda): SchedaRiparazione?`, `trovaPerStato(stato): SchedaRiparazione\[]`, `trovaPerCodiceFiscale(codiceFiscale): SchedaRiparazione\[]`, `trovaPerSeriale(seriale): SchedaRiparazione\[]`|
+|`RicambioRepository`|`salva(ricambio)`, `trovaPerCodice(codiceRicambio): Ricambio?`, `trovaTutti(): Ricambio\[]`|
 |`OrdineRepository`|`salva(ordine)`, `trovaPerId(idOrdine): OrdineAcquisto?`, `trovaPerScheda(idScheda): OrdineAcquisto?`|
 
 `SchedaRepository.salva` salva in un'unica transazione l'intera scheda con stati, preventivo, voci, pagamenti, ordine e giacenza dei ricambi coinvolti.
@@ -809,15 +814,15 @@ Operazioni pubbliche dal class diagram di design. `?` indica un risultato che pu
 |Servizio (dipendenze nel costruttore)|Operazioni pubbliche|
 |-|-|
 |`ClienteService` (`ClienteRepository`, `DispositivoRepository`)|`cercaPerCodiceFiscale(codiceFiscale): Cliente?`, `registraCliente(nome, cognome, codiceFiscale, telefono, email): Cliente`, `registraDispositivo(cliente, seriale, marca, modello): Dispositivo`|
-|`SchedaService` (`SchedaRepository`, `DispositivoRepository`, `SchedaObserver`)|`apriScheda(dispositivo, guastoDichiarato): SchedaRiparazione`, `generaRicevutaIngresso(idScheda): String`, `avviaDiagnosi(idScheda)`, `registraDiagnosi(idScheda, diagnosi)`, `registraRinuncia(idScheda)`, `aggiornaSeriale(idScheda, nuovoSeriale)`, `chiudiRiparazione(idScheda)`, `consegnaDispositivo(idScheda): Pagamento`, `cercaPerId(idScheda)`, `cercaPerCodiceFiscale(codiceFiscale): []`, `cercaPerSeriale(seriale): []`, `cercaPerStato(stato): []`|
-|`PreventivoService` (`SchedaService`, `RicambioRepository`)|`impostaCostoManodopera(idScheda, costo)`, `aggiungiRicambio(idScheda, codiceRicambio)`, `rimuoviRicambio(idScheda, codiceRicambio)`, `richiediVerificaMagazzino(idScheda)`, `inviaPreventivo(idScheda)`, `modificaPreventivo(idScheda, codiciDaAggiungere[], codiciDaRimuovere[], costoManodopera)`, `approvaPreventivo(idScheda)`, `rifiutaPreventivo(idScheda)`|
-|`MagazzinoService` (`RicambioRepository`, `OrdineRepository`, `SchedaService`)|`inserisciRicambio(codiceRicambio, nome, qualita, prezzoUnitario, giacenza, reperibilita): Ricambio`, `rifornisciRicambio(codiceRicambio, quantita)`, `consultaInventario(): Ricambio[]`, `schedeInVerifica(): []`, `confermaRicambiOrdinabili(idScheda)`, `segnalaFuoriProduzione(idScheda, codiceRicambio)`, `schedeInAttesaRicambi(): []`, `emettiOrdine(idScheda): OrdineAcquisto`, `registraRicezioneOrdine(idOrdine)`|
+|`SchedaService` (`SchedaRepository`, `DispositivoRepository`, `SchedaObserver`)|`apriScheda(dispositivo, guastoDichiarato): SchedaRiparazione`, `generaRicevutaIngresso(idScheda): String`, `avviaDiagnosi(idScheda)`, `registraDiagnosi(idScheda, diagnosi)`, `registraRinuncia(idScheda)`, `aggiornaSeriale(idScheda, nuovoSeriale)`, `chiudiRiparazione(idScheda)`, `consegnaDispositivo(idScheda): Pagamento`, `cercaPerId(idScheda)`, `cercaPerCodiceFiscale(codiceFiscale): \[]`, `cercaPerSeriale(seriale): \[]`, `cercaPerStato(stato): \[]`|
+|`PreventivoService` (`SchedaService`, `RicambioRepository`)|`impostaCostoManodopera(idScheda, costo)`, `aggiungiRicambio(idScheda, codiceRicambio)`, `rimuoviRicambio(idScheda, codiceRicambio)`, `richiediVerificaMagazzino(idScheda)`, `inviaPreventivo(idScheda)`, `modificaPreventivo(idScheda, codiciDaAggiungere\[], codiciDaRimuovere\[], costoManodopera)`, `approvaPreventivo(idScheda)`, `rifiutaPreventivo(idScheda)`|
+|`MagazzinoService` (`RicambioRepository`, `OrdineRepository`, `SchedaService`)|`inserisciRicambio(codiceRicambio, nome, qualita, prezzoUnitario, giacenza, reperibilita): Ricambio`, `rifornisciRicambio(codiceRicambio, quantita)`, `consultaInventario(): Ricambio\[]`, `schedeInVerifica(): \[]`, `confermaRicambiOrdinabili(idScheda)`, `segnalaFuoriProduzione(idScheda, codiceRicambio)`, `schedeInAttesaRicambi(): \[]`, `emettiOrdine(idScheda): OrdineAcquisto`, `registraRicezioneOrdine(idOrdine)`|
 
 `MagazzinoService.registraRicezioneOrdine` aggiorna ordine e scheda e salva la scheda in un'unica transazione.
 
 **Dominio e pattern**
 
-* `SchedaRiparazione`: le 18 operazioni di evento elencate nel §4.4.1, più `isAttiva()`, `aggiungiOsservatore(osservatore)`, `rimuoviOsservatore(osservatore)`. Il costruttore crea la scheda in ACCETTATA, la collega al dispositivo e registra il pagamento DIAGNOSI_INIZIALE di 10,00 €.
+* `SchedaRiparazione`: le 18 operazioni di evento elencate nel §4.4.1, più `isAttiva()`, `aggiungiOsservatore(osservatore)`, `rimuoviOsservatore(osservatore)`. Il costruttore crea la scheda in ACCETTATA, la collega al dispositivo e registra il pagamento DIAGNOSI\_INIZIALE di 10,00 €.
 * `StatoSchedaState`: le 18 operazioni di evento con parametro `scheda`, `getStato()` e `daStato(stato)`.
 * `CalcoloSaldoStrategy`: `calcolaSaldo(totalePreventivo): BigDecimal`. `SchedaObserver`: `aggiorna(scheda, evento)`.
 
@@ -831,11 +836,11 @@ Operazioni pubbliche dal class diagram di design. `?` indica un risultato che pu
 
 **Vincoli documentati nel modello**
 
-* `Ricambio.impegna`: richiede giacenza > 0; giacenza − 1; a 0 la reperibilità diventa DA_VERIFICARE. `Ricambio.rilascia`: giacenza + 1; la reperibilità torna DISPONIBILE.
-* `Preventivo.aggiungiVoce`: la voce è IMPEGNATO se la giacenza è positiva (e impegna il ricambio), altrimenti DA_ORDINARE; rifiuta i duplicati. `rimuoviVoce` rilascia (+1) solo le voci IMPEGNATO.
+* `Ricambio.impegna`: richiede giacenza > 0; giacenza − 1; a 0 la reperibilità diventa DA\_VERIFICARE. `Ricambio.rilascia`: giacenza + 1; la reperibilità torna DISPONIBILE.
+* `Preventivo.aggiungiVoce`: la voce è IMPEGNATO se la giacenza è positiva (e impegna il ricambio), altrimenti DA\_ORDINARE; rifiuta i duplicati. `rimuoviVoce` rilascia (+1) solo le voci IMPEGNATO.
 * `Preventivo.isInviabile`: ogni voce è IMPEGNATO o riferita a un ricambio ORDINABILE e, senza voci, il costo di manodopera è > 0,00. `invia`: BOZZA → INVIATO.
 * `Preventivo.calcolaTotale`: costo di manodopera più somma dei prezzi delle voci, calcolato a ogni chiamata (nessun setter).
-* `Preventivo.assegnaRicambiOrdinati`: porta le voci DA_ORDINARE a IMPEGNATO senza toccare la giacenza.
+* `Preventivo.assegnaRicambiOrdinati`: porta le voci DA\_ORDINARE a IMPEGNATO senza toccare la giacenza.
 * `Dispositivo.aggiungiScheda`: eccezione solo se la scheda aggiunta è attiva e il dispositivo ne ha già una; le schede CHIUSE caricate dal database si aggiungono sempre.
 
 **Precondizioni e postcondizioni delle operazioni dei servizi** (ricavate dai quattro sequence diagram del §2.4 e dal Documento 3)
@@ -844,28 +849,28 @@ Operazioni pubbliche dal class diagram di design. `?` indica un risultato che pu
 |-|-|-|
 |`ClienteService.registraCliente`|Campi obbligatori valorizzati, CF di 16 caratteri alfanumerici non duplicato, telefono ed email validi (RF-18)|`Cliente` creato e persistito in `ClienteRepository`; altrimenti `DatiNonValidiException`|
 |`ClienteService.registraDispositivo`|`cliente` non nullo; `seriale`, `marca`, `modello` valorizzati; `esisteSeriale(seriale) == false`|`Dispositivo` creato, collegato al cliente e persistito in `DispositivoRepository`; altrimenti `DatiNonValidiException`|
-|`SchedaService.apriScheda`|`dispositivo` registrato con `haSchedaAttiva() == false`; `guastoDichiarato` non vuoto|Scheda creata in ACCETTATA con pagamento `DIAGNOSI_INIZIALE` di `10,00 €`, osservatore agganciato e salvataggio via `SchedaRepository`; altrimenti `DatiNonValidiException` o `OperazioneNonConsentitaException`|
+|`SchedaService.apriScheda`|`dispositivo` registrato con `haSchedaAttiva() == false`; `guastoDichiarato` non vuoto|Scheda creata in ACCETTATA con pagamento `DIAGNOSI\_INIZIALE` di `10,00 €`, osservatore agganciato e salvataggio via `SchedaRepository`; altrimenti `DatiNonValidiException` o `OperazioneNonConsentitaException`|
 |`SchedaService.generaRicevutaIngresso`|Esiste la scheda `idScheda`|Restituisce la stringa ricevuta con ID scheda, dati cliente e dispositivo; altrimenti `ElementoNonTrovatoException`|
-|`SchedaService.avviaDiagnosi` / `registraDiagnosi`|Esiste la scheda in stato ammesso (`ACCETTATA` per `avviaDiagnosi`; `IN_DIAGNOSI` con `diagnosi` non vuota per `registraDiagnosi`)|Scheda portata/mantenuta in `IN_DIAGNOSI`, diagnosi impostata e salvata; altrimenti `ElementoNonTrovatoException`, `DatiNonValidiException` o `OperazioneNonConsentitaException`|
-|`SchedaService.registraRinuncia`|Esiste la scheda in `ACCETTATA`, `IN_DIAGNOSI` o `IN_VERIFICA_MAGAZZINO`|Scheda in `ANNULLATA`, ricambi `IMPEGNATO` rilasciati (`+1`), salvata; altrimenti `ElementoNonTrovatoException` o `OperazioneNonConsentitaException`|
-|`SchedaService.aggiornaSeriale`|Scheda in `IN_RIPARAZIONE`; `nuovoSeriale` valido e non presente in `DispositivoRepository`|Seriale del dispositivo aggiornato e salvato in `DispositivoRepository`; altrimenti `DatiNonValidiException`, `ElementoNonTrovatoException` o `OperazioneNonConsentitaException`|
-|`SchedaService.chiudiRiparazione`|Scheda in `IN_RIPARAZIONE`|Scheda portata a `RIPARATA`, notifica `RIPARAZIONE_COMPLETATA` inviata tramite `SchedaObserver`, salvata; altrimenti `ElementoNonTrovatoException` o `OperazioneNonConsentitaException`|
-|`SchedaService.consegnaDispositivo`|Scheda in `RIPARATA`, `ANNULLATA` o `NON_RIPARABILE`|Calcola e registra il `Pagamento` (`SALDO_FINALE` o `RIMBORSO` via Strategy), porta la scheda a `CHIUSA` (`dataChiusura = oggi`), salva e restituisce il pagamento; negli altri stati (inclusa `CHIUSA`) solleva `OperazioneNonConsentitaException`|
-|`PreventivoService.impostaCostoManodopera`|Scheda in `ACCETTATA` o `IN_DIAGNOSI`; `costo >= 0,00` (al più 2 decimali)|Crea il `Preventivo` in `BOZZA` se assente, imposta `costoManodopera` e salva la scheda; altrimenti `DatiNonValidiException` o `OperazioneNonConsentitaException`|
-|`PreventivoService.aggiungiRicambio` / `rimuoviRicambio`|Scheda e ricambio esistenti; stato ammesso (`ACCETTATA`/`IN_DIAGNOSI` per aggiunta, `IN_DIAGNOSI` per rimozione); ricambio non duplicato nel preventivo|In aggiunta: se `FUORI_PRODUZIONE` → `NON_RIPARABILE`, rilascio impegnati e notifica `RICAMBIO_FUORI_PRODUZIONE`; altrimenti crea voce `IMPEGNATO` (`−1`) o `DA_ORDINARE`. In rimozione: rimuove la voce e rilascia (`+1`) solo se `IMPEGNATO`. Salva la scheda|
-|`PreventivoService.richiediVerificaMagazzino`|Scheda in `IN_DIAGNOSI` con almeno una voce `DA_ORDINARE`|Scheda in `IN_VERIFICA_MAGAZZINO` e salvata; altrimenti `OperazioneNonConsentitaException`|
-|`PreventivoService.inviaPreventivo`|Scheda in `IN_DIAGNOSI` e `preventivo.isInviabile() == true`|Scheda in `IN_ATTESA_APPROVAZIONE`, `preventivo.invia(oggi)`, notifica `PREVENTIVO_INVIATO`, salvata; se non inviabile solleva `OperazioneNonConsentitaException` (o `DatiNonValidiException`)|
-|`PreventivoService.modificaPreventivo`|Scheda in `IN_ATTESA_APPROVAZIONE`; codici ricambio esistenti e `costoManodopera` valido|Rimuove e rilascia le voci `IMPEGNATO` tolte, aggiorna manodopera, riporta in `BOZZA` e applica le aggiunte: tutti disponibili → reinvio + notifica `PREVENTIVO_INVIATO`; almeno uno con `giacenza = 0` → `IN_VERIFICA_MAGAZZINO`; almeno uno `FUORI_PRODUZIONE` → `NON_RIPARABILE`, rilascio impegnati e notifica `RICAMBIO_FUORI_PRODUZIONE`. Salva la scheda|
-|`PreventivoService.approvaPreventivo` / `rifiutaPreventivo`|Scheda in `IN_ATTESA_APPROVAZIONE`|Approvazione: blocca il preventivo (`approva(oggi)`), passa a `IN_ATTESA_RICAMBI` se esistono voci `DA_ORDINARE` altrimenti `IN_RIPARAZIONE`. Rifiuto: `rifiuta(oggi)`, passa a `ANNULLATA` e rilascia i ricambi `IMPEGNATO`. Salva la scheda|
-|`MagazzinoService.confermaRicambiOrdinabili` / `segnalaFuoriProduzione`|Scheda in `IN_VERIFICA_MAGAZZINO` (e `codiceRicambio` esistente per la segnalazione)|Conferma: marca `ORDINABILE` i ricambi `DA_ORDINARE` e riporta la scheda in `IN_DIAGNOSI`. Segnalazione: marca il ricambio `FUORI_PRODUZIONE`, porta a `NON_RIPARABILE`, rilascia impegnati e notifica `RICAMBIO_FUORI_PRODUZIONE`. Salva la scheda|
-|`MagazzinoService.emettiOrdine` / `registraRicezioneOrdine`|`emettiOrdine`: scheda in `IN_ATTESA_RICAMBI` con voci `DA_ORDINARE`. `registraRicezioneOrdine`: ordine `idOrdine` esistente e `IN_CORSO`|Emissione: crea `OrdineAcquisto` `IN_CORSO`, lo associa alla scheda e salva in transazione unica. Ricezione: registra data ricezione, assegna le voci `DA_ORDINARE` → `IMPEGNATO` senza toccare la giacenza libera, porta la scheda a `IN_RIPARAZIONE` e salva|
+|`SchedaService.avviaDiagnosi` / `registraDiagnosi`|Esiste la scheda in stato ammesso (`ACCETTATA` per `avviaDiagnosi`; `IN\_DIAGNOSI` con `diagnosi` non vuota per `registraDiagnosi`)|Scheda portata/mantenuta in `IN\_DIAGNOSI`, diagnosi impostata e salvata; altrimenti `ElementoNonTrovatoException`, `DatiNonValidiException` o `OperazioneNonConsentitaException`|
+|`SchedaService.registraRinuncia`|Esiste la scheda in `ACCETTATA`, `IN\_DIAGNOSI` o `IN\_VERIFICA\_MAGAZZINO`|Scheda in `ANNULLATA`, ricambi `IMPEGNATO` rilasciati (`+1`), salvata; altrimenti `ElementoNonTrovatoException` o `OperazioneNonConsentitaException`|
+|`SchedaService.aggiornaSeriale`|Scheda in `IN\_RIPARAZIONE`; `nuovoSeriale` valido e non presente in `DispositivoRepository`|Seriale del dispositivo aggiornato e salvato in `DispositivoRepository`; altrimenti `DatiNonValidiException`, `ElementoNonTrovatoException` o `OperazioneNonConsentitaException`|
+|`SchedaService.chiudiRiparazione`|Scheda in `IN\_RIPARAZIONE`|Scheda portata a `RIPARATA`, notifica `RIPARAZIONE\_COMPLETATA` inviata tramite `SchedaObserver`, salvata; altrimenti `ElementoNonTrovatoException` o `OperazioneNonConsentitaException`|
+|`SchedaService.consegnaDispositivo`|Scheda in `RIPARATA`, `ANNULLATA` o `NON\_RIPARABILE`|Calcola e registra il `Pagamento` (`SALDO\_FINALE` o `RIMBORSO` via Strategy), porta la scheda a `CHIUSA` (`dataChiusura = oggi`), salva e restituisce il pagamento; negli altri stati (inclusa `CHIUSA`) solleva `OperazioneNonConsentitaException`|
+|`PreventivoService.impostaCostoManodopera`|Scheda in `ACCETTATA` o `IN\_DIAGNOSI`; `costo >= 0,00` (al più 2 decimali)|Crea il `Preventivo` in `BOZZA` se assente, imposta `costoManodopera` e salva la scheda; altrimenti `DatiNonValidiException` o `OperazioneNonConsentitaException`|
+|`PreventivoService.aggiungiRicambio` / `rimuoviRicambio`|Scheda e ricambio esistenti; stato ammesso (`ACCETTATA`/`IN\_DIAGNOSI` per aggiunta, `IN\_DIAGNOSI` per rimozione); ricambio non duplicato nel preventivo|In aggiunta: se `FUORI\_PRODUZIONE` → `NON\_RIPARABILE`, rilascio impegnati e notifica `RICAMBIO\_FUORI\_PRODUZIONE`; altrimenti crea voce `IMPEGNATO` (`−1`) o `DA\_ORDINARE`. In rimozione: rimuove la voce e rilascia (`+1`) solo se `IMPEGNATO`. Salva la scheda|
+|`PreventivoService.richiediVerificaMagazzino`|Scheda in `IN\_DIAGNOSI` con almeno una voce `DA\_ORDINARE`|Scheda in `IN\_VERIFICA\_MAGAZZINO` e salvata; altrimenti `OperazioneNonConsentitaException`|
+|`PreventivoService.inviaPreventivo`|Scheda in `IN\_DIAGNOSI` e `preventivo.isInviabile() == true`|Scheda in `IN\_ATTESA\_APPROVAZIONE`, `preventivo.invia(oggi)`, notifica `PREVENTIVO\_INVIATO`, salvata; se non inviabile solleva `OperazioneNonConsentitaException` (o `DatiNonValidiException`)|
+|`PreventivoService.modificaPreventivo`|Scheda in `IN\_ATTESA\_APPROVAZIONE`; codici ricambio esistenti e `costoManodopera` valido|Rimuove e rilascia le voci `IMPEGNATO` tolte, aggiorna manodopera, riporta in `BOZZA` e applica le aggiunte: tutti disponibili → reinvio + notifica `PREVENTIVO\_INVIATO`; almeno uno con `giacenza = 0` → `IN\_VERIFICA\_MAGAZZINO`; almeno uno `FUORI\_PRODUZIONE` → `NON\_RIPARABILE`, rilascio impegnati e notifica `RICAMBIO\_FUORI\_PRODUZIONE`. Salva la scheda|
+|`PreventivoService.approvaPreventivo` / `rifiutaPreventivo`|Scheda in `IN\_ATTESA\_APPROVAZIONE`|Approvazione: blocca il preventivo (`approva(oggi)`), passa a `IN\_ATTESA\_RICAMBI` se esistono voci `DA\_ORDINARE` altrimenti `IN\_RIPARAZIONE`. Rifiuto: `rifiuta(oggi)`, passa a `ANNULLATA` e rilascia i ricambi `IMPEGNATO`. Salva la scheda|
+|`MagazzinoService.confermaRicambiOrdinabili` / `segnalaFuoriProduzione`|Scheda in `IN\_VERIFICA\_MAGAZZINO` (e `codiceRicambio` esistente per la segnalazione)|Conferma: marca `ORDINABILE` i ricambi `DA\_ORDINARE` e riporta la scheda in `IN\_DIAGNOSI`. Segnalazione: marca il ricambio `FUORI\_PRODUZIONE`, porta a `NON\_RIPARABILE`, rilascia impegnati e notifica `RICAMBIO\_FUORI\_PRODUZIONE`. Salva la scheda|
+|`MagazzinoService.emettiOrdine` / `registraRicezioneOrdine`|`emettiOrdine`: scheda in `IN\_ATTESA\_RICAMBI` con voci `DA\_ORDINARE`. `registraRicezioneOrdine`: ordine `idOrdine` esistente e `IN\_CORSO`|Emissione: crea `OrdineAcquisto` `IN\_CORSO`, lo associa alla scheda e salva in transazione unica. Ricezione: registra data ricezione, assegna le voci `DA\_ORDINARE` → `IMPEGNATO` senza toccare la giacenza libera, porta la scheda a `IN\_RIPARAZIONE` e salva|
 |`MagazzinoService.inserisciRicambio` / `rifornisciRicambio`|Input validi, codice non duplicato (inserimento) o esistente (rifornimento), `quantita > 0` e coerenza giacenza/reperibilità (RF-18, RF-19)|Persiste il ricambio o incrementa la giacenza riportando la reperibilità a `DISPONIBILE` in `RicambioRepository`; altrimenti `DatiNonValidiException` o `ElementoNonTrovatoException`|
 
 #### 4.5.4 Vista di dettaglio
 
-**Già noto dal setup del database (PR #43).** Il driver è `sqlite-jdbc` e la connessione si apre con un URL `jdbc:sqlite:...`. `DatabaseSetupTest` usa un database in memoria (`jdbc:sqlite::memory:`) e verifica che un importo di 10,00 € si salvi come intero in centesimi (colonna `INTEGER`, 1000) e si rilegga come `BigDecimal` con due decimali (`BigDecimal.valueOf(1000, 2)`). Questo è il modo scelto per tenere esatti gli importi (RQ-01) con un database senza tipo decimale. Il file del database non è ancora definito nel codice; il `.gitignore` esclude `data/`, `*.db` e i file `-journal`, `-wal`, `-shm`.
+**Già noto dal setup del database (PR #43).** Il driver è `sqlite-jdbc` e la connessione si apre con un URL `jdbc:sqlite:...`. `DatabaseSetupTest` usa un database in memoria (`jdbc:sqlite::memory:`) e verifica che un importo di 10,00 € si salvi come intero in centesimi (colonna `INTEGER`, 1000) e si rilegga come `BigDecimal` con due decimali (`BigDecimal.valueOf(1000, 2)`). Questo è il modo scelto per tenere esatti gli importi (RQ-01) con un database senza tipo decimale. Il file del database non è ancora definito nel codice; il `.gitignore` esclude `data/`, `\*.db` e i file `-journal`, `-wal`, `-shm`.
 
-> **DA COMPLETARE** · *Si aspetta:* schema dei dati (tabelle, chiavi, tipi), percorso del file del database, inizializzazione dello schema, transazioni in `persistenza`; algoritmi (calcolo del totale del preventivo, impegno e rilascio della giacenza, transizioni di stato) e gestione delle eccezioni nei corpi dei metodi · *Da:* implementazione di `persistenza`, dominio e servizi · *Quando:* sprint 3 e sprint 4
+> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* schema dei dati (tabelle, chiavi, tipi), percorso del file del database, inizializzazione dello schema, transazioni in `persistenza`; algoritmi (calcolo del totale del preventivo, impegno e rilascio della giacenza, transizioni di stato) e gestione delle eccezioni nei corpi dei metodi · \*Da:\* implementazione di `persistenza`, dominio e servizi · \*Quando:\* sprint 3 e sprint 4
 
 ### 4.6 Classi generate da StarUML
 
@@ -889,8 +894,10 @@ Il codice sta in `Codice/techrepair` (progetto Maven, Java 17).
 |`it.unibg.techrepair.repository`|5|`classDiagramDesignServizi`|
 |`it.unibg.techrepair.servizi`|5|`classDiagramDesignServizi`|
 |`it.unibg.techrepair.persistenza`|0|Da scrivere a mano (database SQLite)|
+|`it.unibg.techrepair.app`|1|Scritta a mano (`App`), non nel modello|
+|`it.unibg.techrepair.cli`|3|Scritte a mano (`MenuPrincipale`, `MenuTecnico`, `MenuMagazzino`), non nel modello|
 
-I 47 tipi generati coincidono con quelli del modello (controllo automatico: nessun tipo in più né in meno). Nel codice ci sono inoltre `App` (nel package radice) e i test `AppTest` e `DatabaseSetupTest`.
+I 47 tipi generati coincidono con quelli del modello (controllo automatico: nessun tipo in più né in meno). Le righe `app` e `cli` della tabella non fanno parte dei 47 tipi generati. Nel codice ci sono inoltre i test `AppTest` (package `app`), `MenuPrincipaleTest` (package `cli`) e `DatabaseSetupTest`.
 
 * **`dominio`:** enumerazioni `StatoScheda`, `StatoPreventivo`, `StatoVoce`, `QualitaRicambio`, `Reperibilita`, `StatoOrdine`, `TipoPagamento`, `EventoScheda`; entità `Cliente`, `Dispositivo`, `SchedaRiparazione`, `CambioStato`, `Pagamento`, `OrdineAcquisto`, `Preventivo`, `VoceRicambio`, `Ricambio`; `Validatore`, `DatiNonValidiException`, `OperazioneNonConsentitaException`; `StatoSchedaState`, `AccettataState`, `InDiagnosiState`, `InVerificaMagazzinoState`, `InAttesaApprovazioneState`, `InAttesaRicambiState`, `InRiparazioneState`, `RiparataState`, `AnnullataState`, `NonRiparabileState`, `ChiusaState`; `SchedaObserver`.
 * **`saldo`:** `CalcoloSaldoStrategy`, `SaldoRiparazioneCompletataStrategy`, `SaldoSchedaAnnullataStrategy`, `RimborsoNonRiparabileStrategy`.
@@ -902,7 +909,7 @@ I 47 tipi generati coincidono con quelli del modello (controllo automatico: ness
 
 |Dove|Modifica|Motivo|
 |-|-|-|
-|39 file su 47|Gli `import java.io.*` e `import java.util.*` generici sono sostituiti da import espliciti (per esempio `java.math.BigDecimal`, `java.time.LocalDate`)|Il generatore non importa i tipi realmente usati; serve perché il codice compili|
+|39 file su 47|Gli `import java.io.\*` e `import java.util.\*` generici sono sostituiti da import espliciti (per esempio `java.math.BigDecimal`, `java.time.LocalDate`)|Il generatore non importa i tipi realmente usati; serve perché il codice compili|
 |Stati, strategie, osservatore|Aggiunto `@Override` ai metodi che ridefiniscono (38 occorrenze)|Controllo del compilatore sulle ridefinizioni|
 |Le dieci classi di stato concrete|Tolta la dichiarazione `abstract getStato()`, ripetuta dal generatore|Nelle sottoclassi il metodo è concreto, la dichiarazione astratta impedirebbe la compilazione|
 |`NotificaClienteObserver`|Tolto il metodo `aggiorna` duplicato; aggiunti gli import di Log4j; `LOGGER` reso `final`|Il generatore ripete il metodo dell'interfaccia realizzata|
@@ -911,13 +918,23 @@ I 47 tipi generati coincidono con quelli del modello (controllo automatico: ness
 
 Altri file toccati nello stesso commit: `pom.xml` (dipendenza `sqlite-jdbc`), `.gitignore` (database locale), nuovo `DatabaseSetupTest`.
 
+**Logger dedicato e struttura `app`/`cli`** (issue #49, branch `49-configurazione-logger-dedicato-log4j-e-struttura-package-app-e-cli`)
+
+|Passo|Commit|Data|Contenuto|
+|-|-|-|-|
+|Menu della console|`71d9087`|09/12/2026|`App` spostata in `it.unibg.techrepair.app`; nuovo package `cli` con `MenuPrincipale`, `MenuTecnico` e `MenuMagazzino`; `AppTest` spostato in `app` e nuovo `MenuPrincipaleTest`|
+|Logger delle notifiche|`4110d62`|09/12/2026|`log4j2.xml`: logger `it.unibg.techrepair.notifica` su Console e file, root logger solo su file; test sul `log4j2.xml` in `AppTest`|
+|Fusione in `main`|`9c25f44`|13/12/2026|Merge della pull request #56|
+
+Sono modifiche manuali al codice, non a classi generate. `MenuTecnico` e `MenuMagazzino` hanno visibilità di package, mentre `MenuPrincipale` e `App` sono pubbliche. I menu e `App` non sono nel modello StarUML: i corpi dei menu dipendono dai corpi dei servizi.
+
 **Da scrivere**
 
 * Tutti i corpi dei metodi: nel codice ci sono 190 metodi con `// TODO implement here`.
-* Le classi di `persistenza`, di `cli` e di `app` (DA-04).
+* Le classi di `persistenza` e il completamento di `app` (collegamento ai servizi e avvio del menu); i corpi dei menu dipendono da quelli dei servizi.
 * Controlli di coerenza sul codice: i sei `setId...` e le tre factory `ricostruisci` previsti dal modello (§2.2, punto 3) sono presenti.
 
-> **DA COMPLETARE** · *Si aspetta:* aggiornamento di questa tabella con le modifiche manuali che si aggiungeranno scrivendo i corpi dei metodi e le classi mancanti · *Da:* Responsabile sviluppo e test · *Quando:* sprint 3 e sprint 4
+> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* aggiornamento di questa tabella con le modifiche manuali che si aggiungeranno scrivendo i corpi dei metodi e le classi mancanti · \*Da:\* Responsabile sviluppo e test · \*Quando:\* sprint 3 e sprint 4
 
 ### 4.7 Tracciabilità requisiti–design
 
@@ -927,7 +944,7 @@ Per gruppi funzionali, con le classi del modello. I gruppi vanno confrontati con
 |-|-|-|-|-|
 |Accettazione: RF-01 – RF-03|`ClienteService`, `SchedaService.apriScheda` e `generaRicevutaIngresso`; `dominio` (Cliente, Dispositivo, SchedaRiparazione, Pagamento); `cli`; `persistenza`|—|Class diagram (entità, servizi), state machine (transizione 1), sequence accettazione, activity|Da compilare|
 |Diagnosi e preventivo: RF-04 – RF-08|`SchedaService` (diagnosi), `PreventivoService`; `dominio` (Preventivo, VoceRicambio)|State (blocco dopo l'approvazione), Observer (notifica di invio)|Class diagram (entità, servizi, state), sequence preventivo, state machine, activity|Da compilare|
-|Ricambi e magazzino: RF-09 – RF-11, RF-19|`MagazzinoService`; `dominio` (Ricambio, OrdineAcquisto)|State (IN_VERIFICA_MAGAZZINO, IN_ATTESA_RICAMBI)|Class diagram, sequence preventivo, sequence ordine pezzo di ricambio, communication, activity|Da compilare|
+|Ricambi e magazzino: RF-09 – RF-11, RF-19|`MagazzinoService`; `dominio` (Ricambio, OrdineAcquisto)|State (IN\_VERIFICA\_MAGAZZINO, IN\_ATTESA\_RICAMBI)|Class diagram, sequence preventivo, sequence ordine pezzo di ricambio, communication, activity|Da compilare|
 |Consegna e pagamento: RF-12 – RF-14|`SchedaService` (`chiudiRiparazione`, `consegnaDispositivo`); `saldo`; `dominio` (Pagamento)|Strategy, Observer (riparazione completata)|Class diagram (strategy e observer), sequence consegna, activity|Da compilare|
 |Eccezioni: RF-15, RF-16|Classi di stato, `PreventivoService.rifiutaPreventivo`, `SchedaService.registraRinuncia`, `MagazzinoService.segnalaFuoriProduzione`|State, Observer|State machine, frammenti `alt` e `break`, activity (decisioni di eccezione)|Da compilare|
 |Consultazione: RF-17|`SchedaService` (`cercaPer...`), `MagazzinoService.consultaInventario`, repository (`trovaPer...`)|—|Class diagram (servizi)|Da compilare|
@@ -951,12 +968,14 @@ Come previsto dal Project Plan (§9), il design si verifica con revisioni sistem
 
 **Esito dei controlli (diagrammi del 26/11/2026 e del 07/12/2026, codice del 28/11/2026)**
 
-* **Class diagram di design:** entità, enumerazioni, nomi dei pattern, tipi degli importi, visibilità, molteplicità e assenza di cicli tra package sono conformi (§2.2). Da correggere: molteplicità dei pagamenti (`1..*` invece di `1..2`). Da annotare: doppia rappresentazione dello stato, accesso per la persistenza, attributo derivato `totaleCalcolato`, osservatore unico.
+* **Class diagram di design:** entità, enumerazioni, nomi dei pattern, tipi degli importi, visibilità, molteplicità e assenza di cicli tra package sono conformi (§2.2). Da correggere: molteplicità dei pagamenti (`1..\*` invece di `1..2`). Da annotare: doppia rappresentazione dello stato, accesso per la persistenza, attributo derivato `totaleCalcolato`, osservatore unico.
 * **State machine:** stato iniziale e finale presenti; evento, guardia ed effetto sulle transizioni; tutte le 23 righe della Specifica coperte; nessuno stato irraggiungibile; eventi coerenti con le classi di stato (§2.3). Da decidere/allineare: ricambio fuori produzione aggiunto da ACCETTATA (DA-05); effetto della transizione 5; `preventivo.riportaInBozza()` sulle transizioni 14 – 16.
 * **Sequence diagram (02/12/2026, PR #44):** quattro diagrammi completati ed esportati (`sequenceAccettazione`, `sequencePreventivo`, `sequenceConsegna`, `sequenceOrdinePezzoRicambio`); `0` errori di validazione StarUML (inclusi `UML002`), firme e visibilità verificate sulle 48 classi Java di `main`, flussi di eccezione coperti con `alt` e `break`, frame `sd` e spaziature verificati. Figure collegate in §2.4 (PR #44 fusa in `main`).
-* **Codice generato (28/11/2026):** 47 tipi su 47 coincidenti con il modello; sei `setId...` e tre `ricostruisci` come previsto; nessun ciclo tra package (§4.3); il package `persistenza` è vuoto e 190 metodi sono ancora da implementare. Da decidere: configurazione dei log (DA-06).
+* **Codice generato (28/11/2026):** 47 tipi su 47 coincidenti con il modello; sei `setId...` e tre `ricostruisci` come previsto; nessun ciclo tra package (§4.3); il package `persistenza` è vuoto e 190 metodi sono ancora da implementare.
+* **Codice al 13/12/2026 (issue #49):** logger dedicato alle notifiche verificato da un test sul `log4j2.xml` (root solo su file, percorso relativo); `app` e `cli` rispettano le dipendenze del §3.3.1 (`app` → `cli`, `servizi`; `cli` → `servizi`, `dominio`). Compilazione ed esecuzione dei test con Maven da verificare in locale (`mvn test`).
 * **Activity diagram (07/12/2026, issue #34):** nodo iniziale e finale presenti; tre corsie (Tecnico Riparatore, Sistema, Responsabile Magazzino); 12 decisioni con condizione su ogni arco; 27 transizioni su 29 della state machine disegnate (la 13 solo in nota, la 3 volutamente assente, DA-05, la 29 è il nodo finale); le tre notifiche Observer presenti; flussi di eccezione di RF-15 e RF-16 disegnati. Non disegnata la consegna in stato non ammesso (è nel sequence `sequenceConsegna`).
 * **Communication diagram (07/12/2026, issue #34):** 17 lifeline e 76 messaggi con numerazione gerarchica da 1 a 9.1.4, completa e senza duplicati; 64 messaggi su 76 legati a operazioni del class diagram (gli altri 12 sono le 9 azioni degli attori, i 2 getter non nel modello e la notifica Log4j); le 49 coppie (tipo, operazione) sono tutte presenti in `sequencePreventivo` e `sequenceOrdinePezzoRicambio`; stati e transizioni coerenti con la state machine (§2.6).
 * **Diagrammi non ancora pronti:** package e component (sprint 3).
 
-La checklist sopra è quella adottata dal team (Project Plan, §9) e vale per tutti i diagrammi del capitolo 2. 
+La checklist sopra è quella adottata dal team (Project Plan, §9) e vale per tutti i diagrammi del capitolo 2.
+
