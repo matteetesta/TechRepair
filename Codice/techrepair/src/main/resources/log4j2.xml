@@ -2,15 +2,20 @@
 <Configuration status="WARN">
   <Appenders>
     <Console name="Console" target="SYSTEM_OUT">
-      <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
+      <PatternLayout pattern="%d{HH:mm:ss.SSS} [NOTIFICA] %msg%n"/>
     </Console>
     <File name="FileLog" fileName="logs/techrepair.log" append="true">
       <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
     </File>
   </Appenders>
   <Loggers>
-    <Root level="info">
+    <!-- Logger dedicato alle notifiche simulate al cliente (RI-03, AD-05, DA-06) -->
+    <Logger name="it.unibg.techrepair.notifica" level="info" additivity="false">
       <AppenderRef ref="Console"/>
+      <AppenderRef ref="FileLog"/>
+    </Logger>
+    <!-- Root logger solo su file per non sporcare i menu della CLI -->
+    <Root level="info">
       <AppenderRef ref="FileLog"/>
     </Root>
   </Loggers>
