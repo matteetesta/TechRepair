@@ -1,7 +1,7 @@
 package it.unibg.techrepair.dominio;
 
 /**
- * 
+ * Esecuzione della riparazione (Specifica sez. 5, riga 20).
  */
 class InRiparazioneState extends StatoSchedaState {
 
@@ -16,25 +16,26 @@ class InRiparazioneState extends StatoSchedaState {
      */
     @Override
     public StatoScheda getStato() {
-        // TODO implement here
-        return null;
+        return StatoScheda.IN_RIPARAZIONE;
     }
 
     /**
+     * Sostituzione della scheda madre (transizione 24): l'univocita' del seriale e' verificata dal servizio.
      * @param scheda 
      * @param nuovoSeriale
      */
     @Override
     public void aggiornaSeriale(SchedaRiparazione scheda, String nuovoSeriale) {
-        // TODO implement here
+        scheda.getDispositivo().aggiornaSeriale(nuovoSeriale);
     }
 
     /**
+     * Chiusura dell'intervento (transizione 25): la notifica RIPARAZIONE_COMPLETATA e' l'azione di ingresso di RIPARATA.
      * @param scheda
      */
     @Override
     public void chiudiRiparazione(SchedaRiparazione scheda) {
-        // TODO implement here
+        scheda.cambiaStato(new RiparataState());
     }
 
 

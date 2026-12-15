@@ -1,9 +1,12 @@
 package it.unibg.techrepair.dominio;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * 
+ *
  */
 public class Dispositivo {
 
@@ -14,51 +17,65 @@ public class Dispositivo {
     }
 
     /**
-     * 
+     *
      */
     private Integer idDispositivo;
 
     /**
-     * 
+     *
      */
     private String seriale;
 
     /**
-     * 
+     *
      */
     private String marca;
 
     /**
-     * 
+     *
      */
     private String modello;
 
     /**
-     * 
+     *
      */
     private Cliente proprietario;
 
     /**
-     * 
+     *
      */
-    private List<SchedaRiparazione> storicoSchede;
+    private List<SchedaRiparazione> storicoSchede = new ArrayList<>();
 
     /**
      * Invoca proprietario.aggiungiDispositivo(this).
-     * @param seriale 
-     * @param marca 
-     * @param modello 
+     * @param seriale
+     * @param marca
+     * @param modello
      * @param proprietario
      */
     public Dispositivo(String seriale, String marca, String modello, Cliente proprietario) {
-        // TODO implement here
+        Validatore.validaObbligatorio(seriale, "seriale");
+        Validatore.validaObbligatorio(marca, "marca");
+        Validatore.validaObbligatorio(modello, "modello");
+        if (proprietario == null) {
+            throw new DatiNonValidiException("Il proprietario del dispositivo e' obbligatorio.");
+        }
+        this.seriale = seriale;
+        this.marca = marca;
+        this.modello = modello;
+        this.proprietario = proprietario;
+        proprietario.aggiungiDispositivo(this);
     }
 
     /**
-     * @return
+     * @return la scheda in stato diverso da CHIUSA, oppure null se non esiste
      */
     public SchedaRiparazione getSchedaAttiva() {
-        // TODO implement here
+        for (SchedaRiparazione scheda : storicoSchede) {
+            if (scheda.isAttiva()) {
+                return scheda;
+            }
+        }
         return null;
     }
 
@@ -66,8 +83,7 @@ public class Dispositivo {
      * @return
      */
     public Boolean haSchedaAttiva() {
-        // TODO implement here
-        return null;
+        return getSchedaAttiva() != null;
     }
 
     /**
@@ -75,7 +91,35 @@ public class Dispositivo {
      * @param scheda
      */
     void aggiungiScheda(SchedaRiparazione scheda) {
-        // TODO implement here
+        Objects.requireNonNull(scheda, "La scheda e' obbligatoria.");
+        if (storicoSchede.contains(scheda)) {
+            return;
+        }
+        if (scheda.isAttiva() && haSchedaAttiva()) {
+            throw new OperazioneNonConsentitaException("Il dispositivo ha gia' una scheda attiva.");
+        }
+        storicoSchede.add(scheda);
+    }
+
+    /**
+     * Usato da SchedaRiparazione.ricostruisci (layer persistenza): collega una scheda caricata dal database senza il controllo sulla scheda attiva. Se lo storico contiene gia' una scheda con lo stesso idScheda, la sostituisce (stessa scheda caricata piu' volte).
+     * @param scheda
+     */
+    void collegaScheda(SchedaRiparazione scheda) {
+        Objects.requireNonNull(scheda, "La scheda e' obbligatoria.");
+        if (storicoSchede.contains(scheda)) {
+            return;
+        }
+        Integer idScheda = scheda.getIdScheda();
+        if (idScheda != null) {
+            for (int i = 0; i < storicoSchede.size(); i++) {
+                if (idScheda.equals(storicoSchede.get(i).getIdScheda())) {
+                    storicoSchede.set(i, scheda);
+                    return;
+                }
+            }
+        }
+        storicoSchede.add(scheda);
     }
 
     /**
@@ -83,7 +127,8 @@ public class Dispositivo {
      * @param nuovoSeriale
      */
     void aggiornaSeriale(String nuovoSeriale) {
-        // TODO implement here
+        Validatore.validaObbligatorio(nuovoSeriale, "seriale");
+        this.seriale = nuovoSeriale;
     }
 
     /**
@@ -91,7 +136,49 @@ public class Dispositivo {
      * @param idDispositivo
      */
     public void setIdDispositivo(Integer idDispositivo) {
-        // TODO implement here
+        this.idDispositivo = idDispositivo;
+    }
+
+    /**
+     * @return
+     */
+    public Integer getIdDispositivo() {
+        return idDispositivo;
+    }
+
+    /**
+     * @return
+     */
+    public String getSeriale() {
+        return seriale;
+    }
+
+    /**
+     * @return
+     */
+    public String getMarca() {
+        return marca;
+    }
+
+    /**
+     * @return
+     */
+    public String getModello() {
+        return modello;
+    }
+
+    /**
+     * @return
+     */
+    public Cliente getProprietario() {
+        return proprietario;
+    }
+
+    /**
+     * @return vista non modificabile delle schede del dispositivo, in ordine di inserimento
+     */
+    public List<SchedaRiparazione> getStoricoSchede() {
+        return Collections.unmodifiableList(storicoSchede);
     }
 
 }

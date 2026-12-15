@@ -21,7 +21,7 @@ public class OperazioneNonConsentitaException extends RuntimeException {
      * @param operazione
      */
     public OperazioneNonConsentitaException(StatoScheda statoCorrente, String operazione) {
-        // TODO implement here
+        super("Operazione '" + operazione + "' non consentita: la scheda e' nello stato " + statoCorrente + ".");
     }
 
     /**
@@ -29,7 +29,7 @@ public class OperazioneNonConsentitaException extends RuntimeException {
      * @param messaggio
      */
     public OperazioneNonConsentitaException(String messaggio) {
-        // TODO implement here
+        super(messaggio);
     }
 
 }

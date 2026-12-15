@@ -1,9 +1,16 @@
 package it.unibg.techrepair.dominio;
 
+import it.unibg.techrepair.saldo.CalcoloSaldoStrategy;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * 
@@ -54,12 +61,12 @@ public class SchedaRiparazione {
     /**
      * 
      */
-    private List<Pagamento> pagamenti;
+    private List<Pagamento> pagamenti = new ArrayList<>();
 
     /**
      * 
      */
-    private List<CambioStato> storicoStati;
+    private List<CambioStato> storicoStati = new ArrayList<>();
 
     /**
      * 
@@ -79,7 +86,7 @@ public class SchedaRiparazione {
     /**
      * 
      */
-    private Set<SchedaObserver> osservatori;
+    private Set<SchedaObserver> osservatori = new LinkedHashSet<>();
 
     /**
      * Crea la scheda in ACCETTATA, invoca dispositivo.aggiungiScheda(this) e registra il Pagamento DIAGNOSI_INIZIALE di 10,00 EUR.
@@ -88,14 +95,23 @@ public class SchedaRiparazione {
      * @param dataIngresso
      */
     public SchedaRiparazione(Dispositivo dispositivo, String guastoDichiarato, LocalDate dataIngresso) {
-        // TODO implement here
+        if (dispositivo == null) {
+            throw new DatiNonValidiException("Il dispositivo della scheda e' obbligatorio.");
+        }
+        Validatore.validaObbligatorio(guastoDichiarato, "guastoDichiarato");
+        this.dataIngresso = Objects.requireNonNull(dataIngresso, "La data di ingresso e' obbligatoria.");
+        this.dispositivo = dispositivo;
+        this.guastoDichiarato = guastoDichiarato;
+        cambiaStato(new AccettataState());
+        dispositivo.aggiungiScheda(this);
+        aggiungiPagamento(CalcoloSaldoStrategy.COSTO_DIAGNOSI, TipoPagamento.DIAGNOSI_INIZIALE, dataIngresso);
     }
 
     /**
      * Delega allo stato corrente: stato.avviaDiagnosi(this, ...).
      */
     public void avviaDiagnosi() {
-        // TODO implement here
+        statoAttuale().avviaDiagnosi(this);
     }
 
     /**
@@ -103,7 +119,7 @@ public class SchedaRiparazione {
      * @param diagnosi
      */
     public void registraDiagnosi(String diagnosi) {
-        // TODO implement here
+        statoAttuale().registraDiagnosi(this, diagnosi);
     }
 
     /**
@@ -111,7 +127,7 @@ public class SchedaRiparazione {
      * @param costo
      */
     public void impostaCostoManodopera(BigDecimal costo) {
-        // TODO implement here
+        statoAttuale().impostaCostoManodopera(this, costo);
     }
 
     /**
@@ -119,7 +135,7 @@ public class SchedaRiparazione {
      * @param ricambio
      */
     public void aggiungiRicambio(Ricambio ricambio) {
-        // TODO implement here
+        statoAttuale().aggiungiRicambio(this, ricambio);
     }
 
     /**
@@ -127,21 +143,21 @@ public class SchedaRiparazione {
      * @param ricambio
      */
     public void rimuoviRicambio(Ricambio ricambio) {
-        // TODO implement here
+        statoAttuale().rimuoviRicambio(this, ricambio);
     }
 
     /**
      * Delega allo stato corrente: stato.richiediVerificaMagazzino(this, ...).
      */
     public void richiediVerificaMagazzino() {
-        // TODO implement here
+        statoAttuale().richiediVerificaMagazzino(this);
     }
 
     /**
      * Delega allo stato corrente: stato.confermaRicambiOrdinabili(this, ...).
      */
     public void confermaRicambiOrdinabili() {
-        // TODO implement here
+        statoAttuale().confermaRicambiOrdinabili(this);
     }
 
     /**
@@ -149,14 +165,14 @@ public class SchedaRiparazione {
      * @param ricambio
      */
     public void segnalaFuoriProduzione(Ricambio ricambio) {
-        // TODO implement here
+        statoAttuale().segnalaFuoriProduzione(this, ricambio);
     }
 
     /**
      * Delega allo stato corrente: stato.inviaPreventivo(this, ...).
      */
     public void inviaPreventivo() {
-        // TODO implement here
+        statoAttuale().inviaPreventivo(this);
     }
 
     /**
@@ -166,28 +182,28 @@ public class SchedaRiparazione {
      * @param costoManodopera
      */
     public void modificaPreventivo(Set<Ricambio> aggiunte, Set<Ricambio> rimozioni, BigDecimal costoManodopera) {
-        // TODO implement here
+        statoAttuale().modificaPreventivo(this, aggiunte, rimozioni, costoManodopera);
     }
 
     /**
      * Delega allo stato corrente: stato.approvaPreventivo(this, ...).
      */
     public void approvaPreventivo() {
-        // TODO implement here
+        statoAttuale().approvaPreventivo(this);
     }
 
     /**
      * Delega allo stato corrente: stato.rifiutaPreventivo(this, ...).
      */
     public void rifiutaPreventivo() {
-        // TODO implement here
+        statoAttuale().rifiutaPreventivo(this);
     }
 
     /**
      * Delega allo stato corrente: stato.rinuncia(this, ...).
      */
     public void rinuncia() {
-        // TODO implement here
+        statoAttuale().rinuncia(this);
     }
 
     /**
@@ -195,14 +211,14 @@ public class SchedaRiparazione {
      * @param ordine
      */
     public void registraOrdine(OrdineAcquisto ordine) {
-        // TODO implement here
+        statoAttuale().registraOrdine(this, ordine);
     }
 
     /**
      * Delega allo stato corrente: stato.registraRicezioneOrdine(this, ...).
      */
     public void registraRicezioneOrdine() {
-        // TODO implement here
+        statoAttuale().registraRicezioneOrdine(this);
     }
 
     /**
@@ -210,14 +226,14 @@ public class SchedaRiparazione {
      * @param nuovoSeriale
      */
     public void aggiornaSeriale(String nuovoSeriale) {
-        // TODO implement here
+        statoAttuale().aggiornaSeriale(this, nuovoSeriale);
     }
 
     /**
      * Delega allo stato corrente: stato.chiudiRiparazione(this, ...).
      */
     public void chiudiRiparazione() {
-        // TODO implement here
+        statoAttuale().chiudiRiparazione(this);
     }
 
     /**
@@ -225,45 +241,50 @@ public class SchedaRiparazione {
      * @return
      */
     public Pagamento consegna() {
-        // TODO implement here
-        return null;
+        return statoAttuale().consegna(this);
     }
 
     /**
-     * @return
+     * @return true se la scheda e' in uno stato diverso da CHIUSA
      */
     public Boolean isAttiva() {
-        // TODO implement here
-        return null;
+        return statoCorrente != null && statoCorrente != StatoScheda.CHIUSA;
     }
 
     /**
      * @param osservatore
      */
     public void aggiungiOsservatore(SchedaObserver osservatore) {
-        // TODO implement here
+        osservatori.add(Objects.requireNonNull(osservatore, "L'osservatore e' obbligatorio."));
     }
 
     /**
      * @param osservatore
      */
     public void rimuoviOsservatore(SchedaObserver osservatore) {
-        // TODO implement here
+        osservatori.remove(osservatore);
     }
 
     /**
      * Aggiorna stato e statoCorrente e aggiunge un CambioStato con data e ora correnti.
+     * Esegue poi l'azione di ingresso del nuovo stato (Documento 4, sez. 2.3), anche quando si rientra nello stesso stato.
      * @param nuovoStato
      */
     void cambiaStato(StatoSchedaState nuovoStato) {
-        // TODO implement here
+        Objects.requireNonNull(nuovoStato, "Il nuovo stato e' obbligatorio.");
+        this.stato = nuovoStato;
+        this.statoCorrente = nuovoStato.getStato();
+        this.storicoStati.add(new CambioStato(statoCorrente, LocalDateTime.now()));
+        nuovoStato.azioneIngresso(this);
     }
 
     /**
      * @param evento
      */
     void notificaOsservatori(EventoScheda evento) {
-        // TODO implement here
+        for (SchedaObserver osservatore : new ArrayList<>(osservatori)) {
+            osservatore.aggiorna(this, evento);
+        }
     }
 
     /**
@@ -271,15 +292,19 @@ public class SchedaRiparazione {
      * @return
      */
     Preventivo ottieniPreventivo() {
-        // TODO implement here
-        return null;
+        if (preventivo == null) {
+            preventivo = new Preventivo();
+        }
+        return preventivo;
     }
 
     /**
-     * 
+     * Rilascia (+1) i ricambi IMPEGNATO del preventivo, se presente.
      */
     void rilasciaRicambiImpegnati() {
-        // TODO implement here
+        if (preventivo != null) {
+            preventivo.rilasciaRicambiImpegnati();
+        }
     }
 
     /**
@@ -288,22 +313,42 @@ public class SchedaRiparazione {
      * @return
      */
     Pagamento registraPagamento(BigDecimal importo, TipoPagamento tipo) {
-        // TODO implement here
-        return null;
+        return aggiungiPagamento(importo, tipo, LocalDate.now());
     }
 
     /**
      * @param diagnosi
      */
     void impostaDiagnosi(String diagnosi) {
-        // TODO implement here
+        Validatore.validaObbligatorio(diagnosi, "diagnosiTecnica");
+        this.diagnosiTecnica = diagnosi;
     }
 
     /**
      * @param ordine
      */
     void impostaOrdine(OrdineAcquisto ordine) {
-        // TODO implement here
+        this.ordineAcquisto = ordine;
+    }
+
+    /**
+     * Azione di ingresso dello stato CHIUSA.
+     * @param data
+     */
+    void impostaDataChiusura(LocalDate data) {
+        this.dataChiusura = data;
+    }
+
+    /**
+     * @param importo 
+     * @param tipo 
+     * @param data 
+     * @return
+     */
+    private Pagamento aggiungiPagamento(BigDecimal importo, TipoPagamento tipo, LocalDate data) {
+        Pagamento pagamento = new Pagamento(importo, tipo, data);
+        pagamenti.add(pagamento);
+        return pagamento;
     }
 
     /**
@@ -311,8 +356,10 @@ public class SchedaRiparazione {
      * @return
      */
     private StatoSchedaState statoAttuale() {
-        // TODO implement here
-        return null;
+        if (stato == null) {
+            stato = StatoSchedaState.daStato(statoCorrente);
+        }
+        return stato;
     }
 
     /**
@@ -320,11 +367,89 @@ public class SchedaRiparazione {
      * @param idScheda
      */
     public void setIdScheda(Integer idScheda) {
-        // TODO implement here
+        this.idScheda = idScheda;
+    }
+
+    /**
+     * @return
+     */
+    public Integer getIdScheda() {
+        return idScheda;
+    }
+
+    /**
+     * @return
+     */
+    public LocalDate getDataIngresso() {
+        return dataIngresso;
+    }
+
+    /**
+     * @return
+     */
+    public LocalDate getDataChiusura() {
+        return dataChiusura;
+    }
+
+    /**
+     * @return
+     */
+    public String getGuastoDichiarato() {
+        return guastoDichiarato;
+    }
+
+    /**
+     * @return
+     */
+    public String getDiagnosiTecnica() {
+        return diagnosiTecnica;
+    }
+
+    /**
+     * @return
+     */
+    public StatoScheda getStatoCorrente() {
+        return statoCorrente;
+    }
+
+    /**
+     * @return
+     */
+    public Dispositivo getDispositivo() {
+        return dispositivo;
+    }
+
+    /**
+     * @return vista non modificabile dei pagamenti, in ordine di registrazione
+     */
+    public List<Pagamento> getPagamenti() {
+        return Collections.unmodifiableList(pagamenti);
+    }
+
+    /**
+     * @return vista non modificabile dello storico degli stati, in ordine cronologico
+     */
+    public List<CambioStato> getStoricoStati() {
+        return Collections.unmodifiableList(storicoStati);
+    }
+
+    /**
+     * @return il preventivo, oppure null se non ancora creato
+     */
+    public Preventivo getPreventivo() {
+        return preventivo;
+    }
+
+    /**
+     * @return l'ordine di acquisto, oppure null se non emesso
+     */
+    public OrdineAcquisto getOrdineAcquisto() {
+        return ordineAcquisto;
     }
 
     /**
      * Factory per il layer persistenza: ricostruisce una scheda salvata senza registrare pagamenti, cambi di stato o notifiche e senza il controllo sulla scheda attiva.
+     * Non passa dal costruttore di creazione, non esegue azioni di ingresso e non modifica le giacenze; l'oggetto stato e' ricostruito da statoCorrente alla prima operazione (statoAttuale). Completa i collegamenti bidirezionali: la scheda entra nello storicoSchede del dispositivo (sostituendo un'eventuale istanza con lo stesso idScheda) e, se presente, l'ordine di acquisto punta a questa scheda. Gli osservatori non sono salvati: vanno riagganciati con aggiungiOsservatore.
      * @param idScheda 
      * @param dispositivo 
      * @param dataIngresso 
@@ -339,8 +464,24 @@ public class SchedaRiparazione {
      * @return
      */
     public static SchedaRiparazione ricostruisci(Integer idScheda, Dispositivo dispositivo, LocalDate dataIngresso, LocalDate dataChiusura, String guastoDichiarato, String diagnosiTecnica, StatoScheda statoCorrente, List<CambioStato> storicoStati, List<Pagamento> pagamenti, Preventivo preventivo, OrdineAcquisto ordineAcquisto) {
-        // TODO implement here
-        return null;
+        SchedaRiparazione scheda = new SchedaRiparazione();
+        scheda.idScheda = idScheda;
+        scheda.dispositivo = Objects.requireNonNull(dispositivo, "Il dispositivo della scheda e' obbligatorio.");
+        scheda.dataIngresso = dataIngresso;
+        scheda.dataChiusura = dataChiusura;
+        scheda.guastoDichiarato = guastoDichiarato;
+        scheda.diagnosiTecnica = diagnosiTecnica;
+        scheda.statoCorrente = Objects.requireNonNull(statoCorrente, "Lo stato corrente della scheda e' obbligatorio.");
+        scheda.stato = null;
+        scheda.storicoStati = storicoStati == null ? new ArrayList<>() : new ArrayList<>(storicoStati);
+        scheda.pagamenti = pagamenti == null ? new ArrayList<>() : new ArrayList<>(pagamenti);
+        scheda.preventivo = preventivo;
+        scheda.ordineAcquisto = ordineAcquisto;
+        if (ordineAcquisto != null) {
+            ordineAcquisto.associaScheda(scheda);
+        }
+        dispositivo.collegaScheda(scheda);
+        return scheda;
     }
 
 }

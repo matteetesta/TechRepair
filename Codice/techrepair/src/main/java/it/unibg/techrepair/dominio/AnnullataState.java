@@ -1,7 +1,9 @@
 package it.unibg.techrepair.dominio;
 
+import it.unibg.techrepair.saldo.SaldoSchedaAnnullataStrategy;
+
 /**
- * 
+ * Scheda annullata per rinuncia o rifiuto del preventivo (Specifica sez. 5, riga 22).
  */
 class AnnullataState extends StatoSchedaState {
 
@@ -16,18 +18,26 @@ class AnnullataState extends StatoSchedaState {
      */
     @Override
     public StatoScheda getStato() {
-        // TODO implement here
-        return null;
+        return StatoScheda.ANNULLATA;
     }
 
     /**
+     * Consegna con strategia SaldoSchedaAnnullataStrategy: registra il pagamento SALDO_FINALE e porta la scheda a CHIUSA.
      * @param scheda 
      * @return
      */
     @Override
     public Pagamento consegna(SchedaRiparazione scheda) {
-        // TODO implement here
-        return null;
+        return registraSaldoEChiudi(scheda, new SaldoSchedaAnnullataStrategy(), TipoPagamento.SALDO_FINALE);
+    }
+
+    /**
+     * Azione di ingresso: rilascio (+1) dei ricambi IMPEGNATO (mai dei DA_ORDINARE).
+     * @param scheda
+     */
+    @Override
+    void azioneIngresso(SchedaRiparazione scheda) {
+        scheda.rilasciaRicambiImpegnati();
     }
 
 
