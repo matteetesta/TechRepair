@@ -1,12 +1,25 @@
 package it.unibg.techrepair.app;
 
 import it.unibg.techrepair.cli.MenuPrincipale;
+import it.unibg.techrepair.notifica.NotificaClienteObserver;
+import it.unibg.techrepair.persistenza.DatabaseManager;
+import it.unibg.techrepair.persistenza.SqliteClienteRepository;
+import it.unibg.techrepair.persistenza.SqliteDispositivoRepository;
+import it.unibg.techrepair.persistenza.SqliteOrdineRepository;
+import it.unibg.techrepair.persistenza.SqliteRicambioRepository;
+import it.unibg.techrepair.persistenza.SqliteSchedaRepository;
+import it.unibg.techrepair.repository.ClienteRepository;
+import it.unibg.techrepair.repository.DispositivoRepository;
+import it.unibg.techrepair.repository.OrdineRepository;
+import it.unibg.techrepair.repository.RicambioRepository;
+import it.unibg.techrepair.repository.SchedaRepository;
 import it.unibg.techrepair.servizi.ClienteService;
 import it.unibg.techrepair.servizi.MagazzinoService;
 import it.unibg.techrepair.servizi.PreventivoService;
 import it.unibg.techrepair.servizi.SchedaService;
 
 import java.io.PrintStream;
+import java.util.Objects;
 import java.util.Scanner;
 
 import org.apache.logging.log4j.LogManager;
@@ -17,10 +30,71 @@ import org.apache.logging.log4j.Logger;
  */
 public class App {
 
+    public static final String DEFAULT_DB_PATH = DatabaseManager.DEFAULT_DB_PATH;
+
     private static final Logger LOGGER = LogManager.getLogger(App.class);
 
     public static void main(String[] args) {
         LOGGER.info("Avvio applicazione Tech Repair");
+    }
+
+    /**
+     * Assembla l'intera applicazione su database SQLite relativo predefinito.
+     *
+     * @param input sorgente di input testuale
+     * @param output stream di output verso console
+     * @return contesto applicativo chiudibile con risorse SQLite e componenti cablati
+     */
+    public static ContestoApplicazione creaApplicazione(Scanner input, PrintStream output) {
+        return creaApplicazione(DEFAULT_DB_PATH, input, output);
+    }
+
+    /**
+     * Assembla database SQLite, repository, osservatore notifiche, servizi e menu CLI.
+     *
+     * @param dbPath percorso relativo del file SQLite oppure {@code :memory:}
+     * @param input sorgente di input testuale
+     * @param output stream di output verso console
+     * @return contesto applicativo chiudibile con risorse SQLite e componenti cablati
+     */
+    public static ContestoApplicazione creaApplicazione(String dbPath, Scanner input, PrintStream output) {
+        Objects.requireNonNull(input, "Scanner di input obbligatorio");
+        Objects.requireNonNull(output, "PrintStream di output obbligatorio");
+
+        DatabaseManager dbManager = new DatabaseManager(dbPath);
+        try {
+            ClienteRepository clienteRepo = new SqliteClienteRepository(dbManager);
+            DispositivoRepository dispositivoRepo = new SqliteDispositivoRepository(dbManager);
+            RicambioRepository ricambioRepo = new SqliteRicambioRepository(dbManager);
+            OrdineRepository ordineRepo = new SqliteOrdineRepository(dbManager);
+            SchedaRepository schedaRepo = new SqliteSchedaRepository(dbManager);
+
+            NotificaClienteObserver osservatore = new NotificaClienteObserver();
+
+            ClienteService clienteService = new ClienteService(clienteRepo, dispositivoRepo);
+            SchedaService schedaService = new SchedaService(schedaRepo, dispositivoRepo, osservatore);
+            PreventivoService preventivoService = new PreventivoService(schedaService, ricambioRepo);
+            MagazzinoService magazzinoService = new MagazzinoService(ricambioRepo, ordineRepo, schedaService);
+
+            MenuPrincipale menuPrincipale = creaMenuPrincipale(
+                    input,
+                    output,
+                    clienteService,
+                    schedaService,
+                    preventivoService,
+                    magazzinoService);
+
+            return new ContestoApplicazione(
+                    dbManager,
+                    clienteService,
+                    schedaService,
+                    preventivoService,
+                    magazzinoService,
+                    menuPrincipale);
+        } catch (RuntimeException e) {
+            dbManager.close();
+            throw e;
+        }
     }
 
     /**
@@ -48,5 +122,62 @@ public class App {
                 schedaService,
                 preventivoService,
                 magazzinoService);
+    }
+
+    /**
+     * Contenitore chiudibile dei componenti assemblati di Tech Repair.
+     */
+    public static final class ContestoApplicazione implements AutoCloseable {
+
+        private final DatabaseManager databaseManager;
+        private final ClienteService clienteService;
+        private final SchedaService schedaService;
+        private final PreventivoService preventivoService;
+        private final MagazzinoService magazzinoService;
+        private final MenuPrincipale menuPrincipale;
+
+        ContestoApplicazione(
+                DatabaseManager databaseManager,
+                ClienteService clienteService,
+                SchedaService schedaService,
+                PreventivoService preventivoService,
+                MagazzinoService magazzinoService,
+                MenuPrincipale menuPrincipale) {
+            this.databaseManager = databaseManager;
+            this.clienteService = clienteService;
+            this.schedaService = schedaService;
+            this.preventivoService = preventivoService;
+            this.magazzinoService = magazzinoService;
+            this.menuPrincipale = menuPrincipale;
+        }
+
+        public DatabaseManager getDatabaseManager() {
+            return databaseManager;
+        }
+
+        public ClienteService getClienteService() {
+            return clienteService;
+        }
+
+        public SchedaService getSchedaService() {
+            return schedaService;
+        }
+
+        public PreventivoService getPreventivoService() {
+            return preventivoService;
+        }
+
+        public MagazzinoService getMagazzinoService() {
+            return magazzinoService;
+        }
+
+        public MenuPrincipale getMenuPrincipale() {
+            return menuPrincipale;
+        }
+
+        @Override
+        public void close() {
+            databaseManager.close();
+        }
     }
 }
