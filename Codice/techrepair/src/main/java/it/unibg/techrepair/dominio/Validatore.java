@@ -1,6 +1,7 @@
 package it.unibg.techrepair.dominio;
 
 import java.math.BigDecimal;
+import java.util.regex.Pattern;
 
 /**
  * Classe di utilita' (final) con le regole di validazione dell'input (Specifica sez. 7, RF-18). Ogni metodo solleva DatiNonValidiException.
@@ -8,46 +9,88 @@ import java.math.BigDecimal;
 public final class Validatore {
 
     /**
-     * 
+     * Codice fiscale: esattamente 16 caratteri alfanumerici.
+     */
+    private static final Pattern CODICE_FISCALE = Pattern.compile("[A-Za-z0-9]{16}");
+
+    /**
+     * Telefono: sole cifre, con eventuale '+' iniziale.
+     */
+    private static final Pattern TELEFONO = Pattern.compile("\\+?[0-9]+");
+
+    /**
+     * Email: parte locale, '@' e dominio con almeno un punto (nessuno spazio).
+     */
+    private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+");
+
+    /**
+     * Numero massimo di cifre decimali ammesse per gli importi (RD-03).
+     */
+    private static final int DECIMALI_IMPORTI = 2;
+
+    /**
+     *
      */
     private Validatore() {
-        // TODO implement here
+        throw new AssertionError("Validatore e' una classe di utilita' non istanziabile.");
     }
 
     /**
-     * @param valore 
+     * Rifiuta valori nulli, vuoti o composti da soli spazi.
+     * @param valore
      * @param campo
      */
     public static void validaObbligatorio(String valore, String campo) {
-        // TODO implement here
+        if (valore == null || valore.isBlank()) {
+            throw new DatiNonValidiException("Il campo '" + campo + "' e' obbligatorio.");
+        }
     }
 
     /**
+     * Obbligatorio, esattamente 16 caratteri alfanumerici. L'univocita' e' verificata dal repository.
      * @param codiceFiscale
      */
     public static void validaCodiceFiscale(String codiceFiscale) {
-        // TODO implement here
+        validaObbligatorio(codiceFiscale, "codiceFiscale");
+        if (!CODICE_FISCALE.matcher(codiceFiscale).matches()) {
+            throw new DatiNonValidiException("Il codice fiscale deve essere composto da esattamente 16 caratteri alfanumerici.");
+        }
     }
 
     /**
+     * Obbligatorio, sole cifre numeriche con eventuale '+' iniziale.
      * @param telefono
      */
     public static void validaTelefono(String telefono) {
-        // TODO implement here
+        validaObbligatorio(telefono, "telefono");
+        if (!TELEFONO.matcher(telefono).matches()) {
+            throw new DatiNonValidiException("Il telefono deve contenere solo cifre numeriche (con eventuale '+' iniziale).");
+        }
     }
 
     /**
+     * Obbligatoria, con '@' e dominio (es. nome@dominio.it).
      * @param email
      */
     public static void validaEmail(String email) {
-        // TODO implement here
+        validaObbligatorio(email, "email");
+        if (!EMAIL.matcher(email).matches()) {
+            throw new DatiNonValidiException("L'email deve essere in un formato valido con '@' e dominio (es. nome@dominio.it).");
+        }
     }
 
     /**
+     * Non nullo, maggiore di 0,00 e con al piu' 2 decimali.
      * @param prezzo
      */
     public static void validaPrezzoUnitario(BigDecimal prezzo) {
-        // TODO implement here
+        if (prezzo == null) {
+            throw new DatiNonValidiException("Il prezzo unitario e' obbligatorio.");
+        }
+        if (prezzo.signum() <= 0) {
+            throw new DatiNonValidiException("Il prezzo unitario deve essere maggiore di 0,00 EUR.");
+        }
+        validaDecimali(prezzo, "prezzo unitario");
     }
 
     /**
@@ -55,22 +98,53 @@ public final class Validatore {
      * @param costo
      */
     public static void validaCostoManodopera(BigDecimal costo) {
-        // TODO implement here
+        if (costo == null) {
+            throw new DatiNonValidiException("Il costo di manodopera e' obbligatorio.");
+        }
+        if (costo.signum() < 0) {
+            throw new DatiNonValidiException("Il costo di manodopera non puo' essere negativo.");
+        }
+        validaDecimali(costo, "costo di manodopera");
     }
 
     /**
+     * Incremento di giacenza (rifornimento) non nullo e maggiore di zero.
      * @param quantita
      */
     public static void validaIncrementoGiacenza(Integer quantita) {
-        // TODO implement here
+        if (quantita == null || quantita <= 0) {
+            throw new DatiNonValidiException("L'incremento di giacenza deve essere maggiore di zero.");
+        }
     }
 
     /**
-     * @param giacenza 
+     * Giacenza intera >= 0 e reperibilita' coerente (Specifica sez. 1 e 7): con giacenza = 0 non puo' essere DISPONIBILE; con giacenza > 0 e' sempre DISPONIBILE (in particolare non FUORI_PRODUZIONE).
+     * @param giacenza
      * @param reperibilita
      */
     public static void validaCoerenzaGiacenza(Integer giacenza, Reperibilita reperibilita) {
-        // TODO implement here
+        if (giacenza == null || giacenza < 0) {
+            throw new DatiNonValidiException("La giacenza deve essere un intero maggiore o uguale a zero.");
+        }
+        if (reperibilita == null) {
+            throw new DatiNonValidiException("La reperibilita' del ricambio e' obbligatoria.");
+        }
+        if (giacenza == 0 && reperibilita == Reperibilita.DISPONIBILE) {
+            throw new DatiNonValidiException("Combinazione incoerente: giacenza 0 con reperibilita' DISPONIBILE.");
+        }
+        if (giacenza > 0 && reperibilita != Reperibilita.DISPONIBILE) {
+            throw new DatiNonValidiException("Combinazione incoerente: giacenza " + giacenza + " con reperibilita' " + reperibilita + " (con giacenza > 0 il ricambio e' DISPONIBILE).");
+        }
+    }
+
+    /**
+     * @param importo
+     * @param campo
+     */
+    private static void validaDecimali(BigDecimal importo, String campo) {
+        if (importo.stripTrailingZeros().scale() > DECIMALI_IMPORTI) {
+            throw new DatiNonValidiException("Il " + campo + " puo' avere al massimo " + DECIMALI_IMPORTI + " cifre decimali.");
+        }
     }
 
 }

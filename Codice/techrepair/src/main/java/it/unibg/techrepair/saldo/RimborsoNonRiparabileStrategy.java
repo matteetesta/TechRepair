@@ -19,8 +19,7 @@ public class RimborsoNonRiparabileStrategy implements CalcoloSaldoStrategy {
      */
     @Override
     public BigDecimal calcolaSaldo(BigDecimal totalePreventivo) {
-        // TODO implement here
-        return null;
+        return COSTO_DIAGNOSI.negate().setScale(2);
     }
 
 }

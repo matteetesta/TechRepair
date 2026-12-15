@@ -19,8 +19,7 @@ public class SaldoSchedaAnnullataStrategy implements CalcoloSaldoStrategy {
      */
     @Override
     public BigDecimal calcolaSaldo(BigDecimal totalePreventivo) {
-        // TODO implement here
-        return null;
+        return BigDecimal.ZERO.setScale(2);
     }
 
 }

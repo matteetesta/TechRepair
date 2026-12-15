@@ -20,7 +20,7 @@ public class DatiNonValidiException extends RuntimeException {
      * @param messaggio
      */
     public DatiNonValidiException(String messaggio) {
-        // TODO implement here
+        super(messaggio);
     }
 
 }
