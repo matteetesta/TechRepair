@@ -24,6 +24,7 @@ public final class DatabaseManager implements AutoCloseable {
     private final String jdbcUrl;
     private final boolean inMemory;
     private Connection sharedConnection;
+    private List<Runnable> activePostCommitActions;
 
     /**
      * Operazione SQL in sola lettura eseguita sulla connessione gestita.
@@ -122,23 +123,27 @@ public final class DatabaseManager implements AutoCloseable {
      * vengono eseguite esclusivamente dopo il {@code commit()} riuscito.
      */
     synchronized void eseguiInTransazione(String contestoErrore, SqlTransactionWork work) {
-        List<Runnable> postCommitActions = new ArrayList<>();
         try {
             Connection conn = openOrReuseConnection();
             boolean prevAutoCommit = conn.getAutoCommit();
             boolean ownTransaction = prevAutoCommit;
             if (ownTransaction) {
                 conn.setAutoCommit(false);
+                activePostCommitActions = new ArrayList<>();
             }
+            List<Runnable> targetActions = activePostCommitActions != null
+                    ? activePostCommitActions
+                    : new ArrayList<>();
             Throwable primaryFailure = null;
             try {
-                work.execute(conn, postCommitActions);
+                work.execute(conn, targetActions);
                 if (ownTransaction) {
                     conn.commit();
                 }
             } catch (SQLException | RuntimeException | Error e) {
                 primaryFailure = e;
                 if (ownTransaction) {
+                    activePostCommitActions = null;
                     try {
                         conn.rollback();
                     } catch (SQLException rollbackEx) {
@@ -159,8 +164,14 @@ public final class DatabaseManager implements AutoCloseable {
                     }
                 }
             }
-            for (Runnable action : postCommitActions) {
-                action.run();
+            if (ownTransaction) {
+                List<Runnable> toRun = activePostCommitActions;
+                activePostCommitActions = null;
+                if (toRun != null) {
+                    for (Runnable action : toRun) {
+                        action.run();
+                    }
+                }
             }
         } catch (SQLException e) {
             throw new PersistenzaException(contestoErrore, e);

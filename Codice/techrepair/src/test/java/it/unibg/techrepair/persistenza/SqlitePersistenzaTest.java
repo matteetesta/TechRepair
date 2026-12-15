@@ -304,6 +304,8 @@ public class SqlitePersistenzaTest {
             s5.aggiornaSeriale("SN-NEW-999");
             s5.chiudiRiparazione();
             Pagamento saldoFinale = s5.consegna();
+            LocalDate dataChiusuraAttesa = s5.getDataChiusura();
+            LocalDate dataRicezioneAttesa = s5.getOrdineAcquisto().getDataRicezione();
             schedaRepo.salva(s5);
 
             // Verifica saldo: (50.00 manodopera + 120.00 display) - 10.00 diagnosi = 160.00 EUR
@@ -314,7 +316,7 @@ public class SqlitePersistenzaTest {
             SchedaRiparazione finale = schedaRepo.trovaPerId(idScheda);
             assertNotNull(finale);
             assertEquals(StatoScheda.CHIUSA, finale.getStatoCorrente());
-            assertEquals(LocalDate.now(), finale.getDataChiusura());
+            assertEquals(dataChiusuraAttesa, finale.getDataChiusura());
             assertEquals("SN-NEW-999", finale.getDispositivo().getSeriale());
             assertFalse(dispositivoRepo.esisteSeriale("SN-OLD-001"));
             assertTrue(dispositivoRepo.esisteSeriale("SN-NEW-999"));
@@ -322,7 +324,7 @@ public class SqlitePersistenzaTest {
             assertEquals(new BigDecimal("160.00"), finale.getPagamenti().get(1).getImporto());
             assertNotNull(finale.getOrdineAcquisto());
             assertEquals(StatoOrdine.RICEVUTO, finale.getOrdineAcquisto().getStatoOrdine());
-            assertEquals(LocalDate.now(), finale.getOrdineAcquisto().getDataRicezione());
+            assertEquals(dataRicezioneAttesa, finale.getOrdineAcquisto().getDataRicezione());
             assertTrue(finale.getStoricoStati().size() >= 7);
 
             // Verifica ricerche trovaPerStato, trovaPerCodiceFiscale, trovaPerSeriale
