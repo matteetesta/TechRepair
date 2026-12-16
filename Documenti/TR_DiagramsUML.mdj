@@ -51539,7 +51539,7 @@
 							"top": 210,
 							"width": 380,
 							"height": 130,
-							"text": "Contenuto (codice su main, 13/12/2026):\ndominio 32 tipi · saldo 4 · notifica 1 · repository 5 · servizi 5: i 47 tipi generati da StarUML (PR #43).\ncli 3 (MenuPrincipale, MenuTecnico, MenuMagazzino) e app 1 (App): scritti a mano (DA-04).\npersistenza: vuoto, implementazione JDBC su SQLite da scrivere (AD-03)."
+							"text": "Contenuto dei package (Sprint 3):\ndominio 32 tipi · saldo 4 · notifica 1 · repository 5 · servizi 5: i 47 tipi generati da StarUML (PR #43).\ncli 3 (MenuPrincipale, MenuTecnico, MenuMagazzino) e app 1 (App): scritti a mano (DA-04).\npersistenza: 8 classi (DatabaseManager, JdbcHelper, 5 repository SQLite, PersistenzaException)."
 						},
 						{
 							"_type": "UMLNoteView",
