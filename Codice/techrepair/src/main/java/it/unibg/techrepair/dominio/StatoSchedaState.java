@@ -1,5 +1,8 @@
 package it.unibg.techrepair.dominio;
 
+import it.unibg.techrepair.saldo.CalcoloSaldoStrategy;
+
+import java.util.Objects;
 import java.util.Set;
 import java.math.BigDecimal;
 
@@ -25,7 +28,7 @@ abstract class StatoSchedaState {
      * @param scheda
      */
     public void avviaDiagnosi(SchedaRiparazione scheda) {
-        // TODO implement here
+        throw nonConsentita(scheda, "avviaDiagnosi");
     }
 
     /**
@@ -34,7 +37,7 @@ abstract class StatoSchedaState {
      * @param diagnosi
      */
     public void registraDiagnosi(SchedaRiparazione scheda, String diagnosi) {
-        // TODO implement here
+        throw nonConsentita(scheda, "registraDiagnosi");
     }
 
     /**
@@ -43,7 +46,7 @@ abstract class StatoSchedaState {
      * @param costo
      */
     public void impostaCostoManodopera(SchedaRiparazione scheda, BigDecimal costo) {
-        // TODO implement here
+        throw nonConsentita(scheda, "impostaCostoManodopera");
     }
 
     /**
@@ -52,7 +55,7 @@ abstract class StatoSchedaState {
      * @param ricambio
      */
     public void aggiungiRicambio(SchedaRiparazione scheda, Ricambio ricambio) {
-        // TODO implement here
+        throw nonConsentita(scheda, "aggiungiRicambio");
     }
 
     /**
@@ -61,7 +64,7 @@ abstract class StatoSchedaState {
      * @param ricambio
      */
     public void rimuoviRicambio(SchedaRiparazione scheda, Ricambio ricambio) {
-        // TODO implement here
+        throw nonConsentita(scheda, "rimuoviRicambio");
     }
 
     /**
@@ -69,7 +72,7 @@ abstract class StatoSchedaState {
      * @param scheda
      */
     public void richiediVerificaMagazzino(SchedaRiparazione scheda) {
-        // TODO implement here
+        throw nonConsentita(scheda, "richiediVerificaMagazzino");
     }
 
     /**
@@ -77,7 +80,7 @@ abstract class StatoSchedaState {
      * @param scheda
      */
     public void confermaRicambiOrdinabili(SchedaRiparazione scheda) {
-        // TODO implement here
+        throw nonConsentita(scheda, "confermaRicambiOrdinabili");
     }
 
     /**
@@ -86,7 +89,7 @@ abstract class StatoSchedaState {
      * @param ricambio
      */
     public void segnalaFuoriProduzione(SchedaRiparazione scheda, Ricambio ricambio) {
-        // TODO implement here
+        throw nonConsentita(scheda, "segnalaFuoriProduzione");
     }
 
     /**
@@ -94,7 +97,7 @@ abstract class StatoSchedaState {
      * @param scheda
      */
     public void inviaPreventivo(SchedaRiparazione scheda) {
-        // TODO implement here
+        throw nonConsentita(scheda, "inviaPreventivo");
     }
 
     /**
@@ -105,7 +108,7 @@ abstract class StatoSchedaState {
      * @param costoManodopera
      */
     public void modificaPreventivo(SchedaRiparazione scheda, Set<Ricambio> aggiunte, Set<Ricambio> rimozioni, BigDecimal costoManodopera) {
-        // TODO implement here
+        throw nonConsentita(scheda, "modificaPreventivo");
     }
 
     /**
@@ -113,7 +116,7 @@ abstract class StatoSchedaState {
      * @param scheda
      */
     public void approvaPreventivo(SchedaRiparazione scheda) {
-        // TODO implement here
+        throw nonConsentita(scheda, "approvaPreventivo");
     }
 
     /**
@@ -121,7 +124,7 @@ abstract class StatoSchedaState {
      * @param scheda
      */
     public void rifiutaPreventivo(SchedaRiparazione scheda) {
-        // TODO implement here
+        throw nonConsentita(scheda, "rifiutaPreventivo");
     }
 
     /**
@@ -129,7 +132,7 @@ abstract class StatoSchedaState {
      * @param scheda
      */
     public void rinuncia(SchedaRiparazione scheda) {
-        // TODO implement here
+        throw nonConsentita(scheda, "rinuncia");
     }
 
     /**
@@ -138,7 +141,7 @@ abstract class StatoSchedaState {
      * @param ordine
      */
     public void registraOrdine(SchedaRiparazione scheda, OrdineAcquisto ordine) {
-        // TODO implement here
+        throw nonConsentita(scheda, "registraOrdine");
     }
 
     /**
@@ -146,7 +149,7 @@ abstract class StatoSchedaState {
      * @param scheda
      */
     public void registraRicezioneOrdine(SchedaRiparazione scheda) {
-        // TODO implement here
+        throw nonConsentita(scheda, "registraRicezioneOrdine");
     }
 
     /**
@@ -155,7 +158,7 @@ abstract class StatoSchedaState {
      * @param nuovoSeriale
      */
     public void aggiornaSeriale(SchedaRiparazione scheda, String nuovoSeriale) {
-        // TODO implement here
+        throw nonConsentita(scheda, "aggiornaSeriale");
     }
 
     /**
@@ -163,7 +166,7 @@ abstract class StatoSchedaState {
      * @param scheda
      */
     public void chiudiRiparazione(SchedaRiparazione scheda) {
-        // TODO implement here
+        throw nonConsentita(scheda, "chiudiRiparazione");
     }
 
     /**
@@ -172,8 +175,7 @@ abstract class StatoSchedaState {
      * @return
      */
     public Pagamento consegna(SchedaRiparazione scheda) {
-        // TODO implement here
-        return null;
+        throw nonConsentita(scheda, "consegna");
     }
 
     /**
@@ -182,8 +184,19 @@ abstract class StatoSchedaState {
      * @return
      */
     public static StatoSchedaState daStato(StatoScheda stato) {
-        // TODO implement here
-        return null;
+        Objects.requireNonNull(stato, "Lo stato da ricostruire e' obbligatorio.");
+        return switch (stato) {
+            case ACCETTATA -> new AccettataState();
+            case IN_DIAGNOSI -> new InDiagnosiState();
+            case IN_VERIFICA_MAGAZZINO -> new InVerificaMagazzinoState();
+            case IN_ATTESA_APPROVAZIONE -> new InAttesaApprovazioneState();
+            case IN_ATTESA_RICAMBI -> new InAttesaRicambiState();
+            case IN_RIPARAZIONE -> new InRiparazioneState();
+            case RIPARATA -> new RiparataState();
+            case ANNULLATA -> new AnnullataState();
+            case NON_RIPARABILE -> new NonRiparabileState();
+            case CHIUSA -> new ChiusaState();
+        };
     }
 
     /**
@@ -192,8 +205,44 @@ abstract class StatoSchedaState {
      * @return
      */
     protected OperazioneNonConsentitaException nonConsentita(SchedaRiparazione scheda, String operazione) {
-        // TODO implement here
-        return null;
+        return new OperazioneNonConsentitaException(getStato(), operazione);
+    }
+
+    /**
+     * Azione di ingresso nello stato (Documento 4, sez. 2.3), eseguita da SchedaRiparazione.cambiaStato dopo l'aggiornamento di stato e statoCorrente e la registrazione del CambioStato. Non e' eseguita dalla ricostruzione dal database. Default: nessuna azione.
+     * @param scheda
+     */
+    void azioneIngresso(SchedaRiparazione scheda) {
+        // Nessuna azione di ingresso per default: la ridefiniscono IN_ATTESA_APPROVAZIONE, RIPARATA, ANNULLATA, NON_RIPARABILE e CHIUSA.
+    }
+
+    /**
+     * Restituisce il preventivo della scheda, sollevando OperazioneNonConsentitaException se assente.
+     * @param scheda 
+     * @param operazione 
+     * @return
+     */
+    Preventivo preventivoObbligatorio(SchedaRiparazione scheda, String operazione) {
+        Preventivo preventivo = scheda.getPreventivo();
+        if (preventivo == null) {
+            throw new OperazioneNonConsentitaException("Operazione '" + operazione + "' non consentita: la scheda non ha un preventivo.");
+        }
+        return preventivo;
+    }
+
+    /**
+     * Effetto comune delle tre transizioni di consegna (Specifica sez. 5, righe 21-23): calcola il saldo con la strategia scelta dallo stato concreto (pattern Strategy), registra il pagamento e porta la scheda a CHIUSA.
+     * @param scheda 
+     * @param strategia 
+     * @param tipo 
+     * @return il pagamento registrato
+     */
+    Pagamento registraSaldoEChiudi(SchedaRiparazione scheda, CalcoloSaldoStrategy strategia, TipoPagamento tipo) {
+        Preventivo preventivo = scheda.getPreventivo();
+        BigDecimal totale = preventivo == null ? BigDecimal.ZERO.setScale(2) : preventivo.calcolaTotale();
+        Pagamento pagamento = scheda.registraPagamento(strategia.calcolaSaldo(totale), tipo);
+        scheda.cambiaStato(new ChiusaState());
+        return pagamento;
     }
 
 }

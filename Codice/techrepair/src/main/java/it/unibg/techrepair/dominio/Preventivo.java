@@ -2,82 +2,141 @@ package it.unibg.techrepair.dominio;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
- * 
+ *
  */
 public class Preventivo {
 
     /**
-     * 
+     *
      */
     private Integer idPreventivo;
 
     /**
-     * 
+     *
      */
     private StatoPreventivo statoPreventivo;
 
     /**
-     * 
+     *
      */
     private LocalDate dataInvio;
 
     /**
-     * 
+     *
      */
     private BigDecimal costoManodopera;
 
     /**
-     * 
+     *
      */
     private LocalDate dataDecisione;
 
 
     /**
-     * 
+     *
      */
     private List<VoceRicambio> vociRicambio;
 
     /**
-     * 
+     * Crea un preventivo in BOZZA, senza voci e con costo di manodopera 0,00.
      */
     public Preventivo() {
-        // TODO implement here
+        this.statoPreventivo = StatoPreventivo.BOZZA;
+        this.costoManodopera = BigDecimal.ZERO.setScale(2);
+        this.vociRicambio = new ArrayList<>();
+    }
+
+    /**
+     * Usato solo da ricostruisci: assegna i valori salvati senza effetti sulle giacenze.
+     * @param idPreventivo
+     * @param statoPreventivo
+     * @param dataInvio
+     * @param dataDecisione
+     * @param costoManodopera
+     * @param vociRicambio
+     */
+    private Preventivo(Integer idPreventivo, StatoPreventivo statoPreventivo, LocalDate dataInvio, LocalDate dataDecisione, BigDecimal costoManodopera, List<VoceRicambio> vociRicambio) {
+        this.idPreventivo = idPreventivo;
+        this.statoPreventivo = Objects.requireNonNull(statoPreventivo, "Lo stato del preventivo e' obbligatorio.");
+        this.dataInvio = dataInvio;
+        this.dataDecisione = dataDecisione;
+        this.costoManodopera = Objects.requireNonNull(costoManodopera, "Il costo di manodopera e' obbligatorio.").setScale(2);
+        this.vociRicambio = vociRicambio == null ? new ArrayList<>() : new ArrayList<>(vociRicambio);
     }
 
     /**
      * @param costo
      */
     public void impostaCostoManodopera(BigDecimal costo) {
-        // TODO implement here
+        verificaModificabile();
+        Validatore.validaCostoManodopera(costo);
+        this.costoManodopera = costo.setScale(2);
     }
 
     /**
      * IMPEGNATO con giacenza > 0 (ricambio.impegna()), altrimenti DA_ORDINARE; rifiuta duplicati.
-     * @param ricambio 
+     * @param ricambio
      * @return
      */
     public VoceRicambio aggiungiVoce(Ricambio ricambio) {
-        // TODO implement here
-        return null;
+        verificaModificabile();
+        Objects.requireNonNull(ricambio, "Il ricambio e' obbligatorio.");
+        if (contiene(ricambio)) {
+            throw new DatiNonValidiException("Il ricambio " + ricambio.getCodiceRicambio() + " e' gia' presente nel preventivo.");
+        }
+        if (ricambio.isFuoriProduzione()) {
+            throw new OperazioneNonConsentitaException("Il ricambio " + ricambio.getCodiceRicambio() + " e' FUORI_PRODUZIONE: non puo' essere inserito nel preventivo.");
+        }
+        VoceRicambio voce;
+        if (ricambio.isDisponibile()) {
+            ricambio.impegna();
+            voce = new VoceRicambio(ricambio, StatoVoce.IMPEGNATO);
+        } else {
+            voce = new VoceRicambio(ricambio, StatoVoce.DA_ORDINARE);
+        }
+        vociRicambio.add(voce);
+        return voce;
     }
 
     /**
-     * Rilascia (+1) solo le voci IMPEGNATO.
+     * Rilascia (+1) solo le voci IMPEGNATO. Il rilascio e' applicato all'istanza di ricambio passata come argomento (quella che il chiamante persiste); la voce e' individuata per codiceRicambio.
      * @param ricambio
      */
     public void rimuoviVoce(Ricambio ricambio) {
-        // TODO implement here
+        verificaModificabile();
+        Objects.requireNonNull(ricambio, "Il ricambio e' obbligatorio.");
+        Iterator<VoceRicambio> iteratore = vociRicambio.iterator();
+        while (iteratore.hasNext()) {
+            VoceRicambio voce = iteratore.next();
+            if (voce.getRicambio().equals(ricambio)) {
+                iteratore.remove();
+                if (voce.isImpegnato()) {
+                    ricambio.rilascia();
+                }
+                return;
+            }
+        }
+        throw new DatiNonValidiException("Il ricambio " + ricambio.getCodiceRicambio() + " non e' presente nel preventivo.");
     }
 
     /**
-     * 
+     * Rilascia (+1) in magazzino i ricambi delle voci IMPEGNATO (mai quelli DA_ORDINARE). Le voci restano nel preventivo come storico; va invocato una sola volta, all'ingresso negli stati ANNULLATA o NON_RIPARABILE.
      */
     public void rilasciaRicambiImpegnati() {
-        // TODO implement here
+        for (VoceRicambio voce : vociRicambio) {
+            if (voce.isImpegnato()) {
+                voce.getRicambio().rilascia();
+            }
+        }
     }
 
     /**
@@ -85,40 +144,59 @@ public class Preventivo {
      * @return
      */
     public BigDecimal calcolaTotale() {
-        // TODO implement here
-        return null;
+        BigDecimal totale = costoManodopera;
+        for (VoceRicambio voce : vociRicambio) {
+            totale = totale.add(voce.getPrezzo());
+        }
+        return totale.setScale(2);
     }
 
     /**
      * @return
      */
     public Boolean haVociDaOrdinare() {
-        // TODO implement here
-        return null;
+        for (VoceRicambio voce : vociRicambio) {
+            if (!voce.isImpegnato()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
-     * @return
+     * @return i ricambi delle voci DA_ORDINARE, nell'ordine di inserimento
      */
     public Set<Ricambio> getRicambiDaOrdinare() {
-        // TODO implement here
-        return null;
+        Set<Ricambio> daOrdinare = new LinkedHashSet<>();
+        for (VoceRicambio voce : vociRicambio) {
+            if (!voce.isImpegnato()) {
+                daOrdinare.add(voce.getRicambio());
+            }
+        }
+        return daOrdinare;
     }
 
     /**
      * Porta le voci DA_ORDINARE a IMPEGNATO senza toccare la giacenza.
      */
     public void assegnaRicambiOrdinati() {
-        // TODO implement here
+        if (statoPreventivo != StatoPreventivo.APPROVATO) {
+            throw new OperazioneNonConsentitaException("I ricambi ordinati si assegnano solo a un preventivo APPROVATO (stato attuale: " + statoPreventivo + ").");
+        }
+        for (VoceRicambio voce : vociRicambio) {
+            if (!voce.isImpegnato()) {
+                voce.segnaImpegnato();
+            }
+        }
     }
 
     /**
      * true se ogni voce e' IMPEGNATO o riferita a un ricambio ORDINABILE e, quando vociRicambio e' vuota, costoManodopera > 0,00.
+     * Richiede inoltre che il preventivo sia in BOZZA (solo una bozza puo' essere inviata).
      * @return
      */
     public Boolean isInviabile() {
-        // TODO implement here
-        return null;
+        return statoPreventivo == StatoPreventivo.BOZZA && isManodoperaValida() && isVociPronte();
     }
 
     /**
@@ -126,35 +204,105 @@ public class Preventivo {
      * @param data
      */
     public void invia(LocalDate data) {
-        // TODO implement here
+        Objects.requireNonNull(data, "La data di invio e' obbligatoria.");
+        verificaModificabile();
+        verificaInviabile();
+        this.statoPreventivo = StatoPreventivo.INVIATO;
+        this.dataInvio = data;
     }
 
     /**
-     * 
+     * INVIATO -> BOZZA (modifica su richiesta del cliente). dataInvio conserva la data dell'ultimo invio fino al nuovo invio.
      */
     public void riportaInBozza() {
-        // TODO implement here
+        verificaModificabile();
+        this.statoPreventivo = StatoPreventivo.BOZZA;
     }
 
     /**
+     * INVIATO -> APPROVATO: da qui il preventivo e' bloccato.
      * @param data
      */
     public void approva(LocalDate data) {
-        // TODO implement here
+        registraDecisione(StatoPreventivo.APPROVATO, data);
     }
 
     /**
+     * INVIATO -> RIFIUTATO.
      * @param data
      */
     public void rifiuta(LocalDate data) {
-        // TODO implement here
+        registraDecisione(StatoPreventivo.RIFIUTATO, data);
     }
 
     /**
      * Solleva OperazioneNonConsentitaException se il preventivo e' APPROVATO o RIFIUTATO.
      */
     private void verificaModificabile() {
-        // TODO implement here
+        if (statoPreventivo == StatoPreventivo.APPROVATO || statoPreventivo == StatoPreventivo.RIFIUTATO) {
+            throw new OperazioneNonConsentitaException("Il preventivo e' " + statoPreventivo + ": non e' piu' modificabile.");
+        }
+    }
+
+    /**
+     * Solleva l'eccezione che spiega perche' il preventivo non e' inviabile: OperazioneNonConsentitaException se non e' in BOZZA o ha ricambi DA_ORDINARE non verificati come ORDINABILE, DatiNonValidiException se non ha ricambi e la manodopera e' 0,00 (RF-18).
+     */
+    void verificaInviabile() {
+        if (statoPreventivo != StatoPreventivo.BOZZA) {
+            throw new OperazioneNonConsentitaException("Il preventivo puo' essere inviato solo dallo stato BOZZA (stato attuale: " + statoPreventivo + ").");
+        }
+        if (!isManodoperaValida()) {
+            throw new DatiNonValidiException("Un preventivo senza ricambi deve avere un costo di manodopera maggiore di 0,00 EUR.");
+        }
+        if (!isVociPronte()) {
+            throw new OperazioneNonConsentitaException("Il preventivo contiene ricambi DA_ORDINARE non ancora verificati come ORDINABILE dal Responsabile Magazzino.");
+        }
+    }
+
+    /**
+     * @param ricambio
+     * @return true se il preventivo ha gia' una voce per il ricambio (stesso codiceRicambio)
+     */
+    boolean contiene(Ricambio ricambio) {
+        for (VoceRicambio voce : vociRicambio) {
+            if (voce.getRicambio().equals(ricambio)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @param esito
+     * @param data
+     */
+    private void registraDecisione(StatoPreventivo esito, LocalDate data) {
+        Objects.requireNonNull(data, "La data della decisione e' obbligatoria.");
+        verificaModificabile();
+        if (statoPreventivo != StatoPreventivo.INVIATO) {
+            throw new OperazioneNonConsentitaException("La decisione del cliente si registra solo su un preventivo INVIATO (stato attuale: " + statoPreventivo + ").");
+        }
+        this.statoPreventivo = esito;
+        this.dataDecisione = data;
+    }
+
+    /**
+     * @return
+     */
+    private boolean isManodoperaValida() {
+        return !vociRicambio.isEmpty() || costoManodopera.signum() > 0;
+    }
+
+    /**
+     * @return
+     */
+    private boolean isVociPronte() {
+        for (VoceRicambio voce : vociRicambio) {
+            if (!voce.isImpegnato() && !voce.getRicambio().isOrdinabile()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -162,22 +310,63 @@ public class Preventivo {
      * @param idPreventivo
      */
     public void setIdPreventivo(Integer idPreventivo) {
-        // TODO implement here
+        this.idPreventivo = idPreventivo;
+    }
+
+    /**
+     * @return
+     */
+    public Integer getIdPreventivo() {
+        return idPreventivo;
+    }
+
+    /**
+     * @return
+     */
+    public StatoPreventivo getStatoPreventivo() {
+        return statoPreventivo;
+    }
+
+    /**
+     * @return
+     */
+    public LocalDate getDataInvio() {
+        return dataInvio;
+    }
+
+    /**
+     * @return
+     */
+    public BigDecimal getCostoManodopera() {
+        return costoManodopera;
+    }
+
+    /**
+     * @return
+     */
+    public LocalDate getDataDecisione() {
+        return dataDecisione;
+    }
+
+    /**
+     * @return vista non modificabile delle voci, nell'ordine di inserimento
+     */
+    public List<VoceRicambio> getVociRicambio() {
+        return Collections.unmodifiableList(vociRicambio);
     }
 
     /**
      * Factory per il layer persistenza: non modifica le giacenze dei ricambi.
-     * @param idPreventivo 
-     * @param statoPreventivo 
-     * @param dataInvio 
-     * @param dataDecisione 
-     * @param costoManodopera 
-     * @param vociRicambio 
+     * @param idPreventivo
+     * @param statoPreventivo
+     * @param dataInvio
+     * @param dataDecisione
+     * @param costoManodopera
+     * @param vociRicambio
      * @return
      */
     public static Preventivo ricostruisci(Integer idPreventivo, StatoPreventivo statoPreventivo, LocalDate dataInvio, LocalDate dataDecisione, BigDecimal costoManodopera, List<VoceRicambio> vociRicambio) {
-        // TODO implement here
-        return null;
+        return new Preventivo(idPreventivo, statoPreventivo, dataInvio, dataDecisione, costoManodopera, vociRicambio);
     }
 
 }

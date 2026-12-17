@@ -1,0 +1,314 @@
+package it.unibg.techrepair.persistenza;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Gestisce la connessione al database embedded SQLite, le transazioni e l'inizializzazione dello schema (AD-03, RD-01).
+ * Accetta esclusivamente percorsi relativi o {@code :memory:} (RQ-06, RV-02).
+ */
+public final class DatabaseManager implements AutoCloseable {
+
+    /** Percorso relativo predefinito del database locale. */
+    public static final String DEFAULT_DB_PATH = "data/techrepair.db";
+
+    private final String jdbcUrl;
+    private final boolean inMemory;
+    private Connection sharedConnection;
+    private List<Runnable> activePostCommitActions;
+
+    /**
+     * Operazione SQL in sola lettura eseguita sulla connessione gestita.
+     *
+     * @param <T> tipo del risultato
+     */
+    @FunctionalInterface
+    interface SqlReadWork<T> {
+        T execute(Connection conn) throws SQLException;
+    }
+
+    /**
+     * Operazione SQL transazionale con supporto per azioni post-commit (es. assegnazione ID generati).
+     */
+    @FunctionalInterface
+    interface SqlTransactionWork {
+        void execute(Connection conn, List<Runnable> postCommitActions) throws SQLException;
+    }
+
+    /**
+     * Crea il gestore sul percorso relativo predefinito {@value #DEFAULT_DB_PATH}.
+     */
+    public DatabaseManager() {
+        this(DEFAULT_DB_PATH);
+    }
+
+    /**
+     * Crea il gestore su un percorso relativo o {@code :memory:}.
+     *
+     * @param relativePathOrMemory percorso relativo del file SQLite oppure {@code :memory:}
+     */
+    public DatabaseManager(String relativePathOrMemory) {
+        Objects.requireNonNull(relativePathOrMemory, "Percorso database obbligatorio");
+        if (relativePathOrMemory.isBlank() || !relativePathOrMemory.equals(relativePathOrMemory.trim())) {
+            throw new IllegalArgumentException("Il percorso del database non puo' essere vuoto o avere spazi esterni");
+        }
+        if (":memory:".equals(relativePathOrMemory)) {
+            this.jdbcUrl = "jdbc:sqlite::memory:";
+            this.inMemory = true;
+        } else {
+            if (relativePathOrMemory.startsWith("/")
+                    || relativePathOrMemory.startsWith("\\")
+                    || relativePathOrMemory.matches("^[A-Za-z]:.*")) {
+                throw new IllegalArgumentException(
+                        "Il percorso del database deve essere relativo: " + relativePathOrMemory);
+            }
+            Path path = Paths.get(relativePathOrMemory);
+            Path normalized = path.normalize();
+            if (path.isAbsolute()
+                    || path.getRoot() != null
+                    || normalized.startsWith("..")
+                    || normalized.toString().isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Il percorso del database deve essere relativo e interno alla directory di lavoro: "
+                                + relativePathOrMemory);
+            }
+            Path parent = path.getParent();
+            if (parent != null) {
+                try {
+                    Files.createDirectories(parent);
+                } catch (IOException e) {
+                    throw new PersistenzaException("Impossibile creare la cartella del database: " + parent, e);
+                }
+            }
+            this.jdbcUrl = "jdbc:sqlite:" + path.toString().replace('\\', '/');
+            this.inMemory = false;
+        }
+        inizializzaConnessioneESchema();
+    }
+
+    /**
+     * Restituisce una connessione attiva con vincoli di chiave esterna abilitati.
+     *
+     * @return connessione JDBC
+     * @throws SQLException in caso di errore di apertura
+     */
+    public synchronized Connection getConnection() throws SQLException {
+        return openOrReuseConnection();
+    }
+
+    /**
+     * Esegue un'operazione di lettura sincronizzata sulla connessione condivisa.
+     */
+    synchronized <T> T eseguiInLettura(String contestoErrore, SqlReadWork<T> work) {
+        try {
+            Connection conn = openOrReuseConnection();
+            return work.execute(conn);
+        } catch (SQLException e) {
+            throw new PersistenzaException(contestoErrore, e);
+        }
+    }
+
+    /**
+     * Esegue un'operazione atomica in una singola transazione JDBC sincronizzata.
+     * Le {@code postCommitActions} (es. impostazione degli ID generati sugli oggetti di dominio)
+     * vengono eseguite esclusivamente dopo il {@code commit()} riuscito.
+     */
+    synchronized void eseguiInTransazione(String contestoErrore, SqlTransactionWork work) {
+        try {
+            Connection conn = openOrReuseConnection();
+            boolean prevAutoCommit = conn.getAutoCommit();
+            boolean ownTransaction = prevAutoCommit;
+            if (ownTransaction) {
+                conn.setAutoCommit(false);
+                activePostCommitActions = new ArrayList<>();
+            }
+            List<Runnable> targetActions = activePostCommitActions != null
+                    ? activePostCommitActions
+                    : new ArrayList<>();
+            Throwable primaryFailure = null;
+            try {
+                work.execute(conn, targetActions);
+                if (ownTransaction) {
+                    conn.commit();
+                }
+            } catch (SQLException | RuntimeException | Error e) {
+                primaryFailure = e;
+                if (ownTransaction) {
+                    activePostCommitActions = null;
+                    try {
+                        conn.rollback();
+                    } catch (SQLException rollbackEx) {
+                        e.addSuppressed(rollbackEx);
+                    }
+                }
+                throw e;
+            } finally {
+                if (ownTransaction) {
+                    try {
+                        conn.setAutoCommit(true);
+                    } catch (SQLException autoCommitEx) {
+                        if (primaryFailure != null) {
+                            primaryFailure.addSuppressed(autoCommitEx);
+                        } else {
+                            throw autoCommitEx;
+                        }
+                    }
+                }
+            }
+            if (ownTransaction) {
+                List<Runnable> toRun = activePostCommitActions;
+                activePostCommitActions = null;
+                if (toRun != null) {
+                    for (Runnable action : toRun) {
+                        action.run();
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new PersistenzaException(contestoErrore, e);
+        }
+    }
+
+    private void inizializzaConnessioneESchema() {
+        try {
+            openOrReuseConnection();
+        } catch (SQLException e) {
+            throw new PersistenzaException("Errore durante l'inizializzazione dello schema SQLite", e);
+        }
+    }
+
+    private Connection openOrReuseConnection() throws SQLException {
+        if (sharedConnection == null || sharedConnection.isClosed()) {
+            Connection conn = DriverManager.getConnection(jdbcUrl);
+            try {
+                try (Statement st = conn.createStatement()) {
+                    st.execute("PRAGMA foreign_keys = ON");
+                }
+                creaSchema(conn);
+                sharedConnection = conn;
+            } catch (SQLException e) {
+                try {
+                    conn.close();
+                } catch (SQLException closeEx) {
+                    e.addSuppressed(closeEx);
+                }
+                throw e;
+            }
+        }
+        return sharedConnection;
+    }
+
+    private void creaSchema(Connection conn) throws SQLException {
+        try (Statement st = conn.createStatement()) {
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS cliente (
+                        id_cliente INTEGER PRIMARY KEY AUTOINCREMENT,
+                        nome TEXT NOT NULL,
+                        cognome TEXT NOT NULL,
+                        codice_fiscale TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                        telefono TEXT NOT NULL,
+                        email TEXT NOT NULL
+                    )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS dispositivo (
+                        id_dispositivo INTEGER PRIMARY KEY AUTOINCREMENT,
+                        seriale TEXT NOT NULL UNIQUE,
+                        marca TEXT NOT NULL,
+                        modello TEXT NOT NULL,
+                        id_cliente INTEGER NOT NULL REFERENCES cliente(id_cliente)
+                    )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS ricambio (
+                        codice_ricambio TEXT PRIMARY KEY,
+                        nome TEXT NOT NULL,
+                        qualita TEXT NOT NULL,
+                        prezzo_centesimi INTEGER NOT NULL,
+                        giacenza INTEGER NOT NULL,
+                        reperibilita TEXT NOT NULL
+                    )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS scheda_riparazione (
+                        id_scheda INTEGER PRIMARY KEY AUTOINCREMENT,
+                        id_dispositivo INTEGER NOT NULL REFERENCES dispositivo(id_dispositivo),
+                        data_ingresso TEXT NOT NULL,
+                        data_chiusura TEXT,
+                        guasto_dichiarato TEXT NOT NULL,
+                        diagnosi_tecnica TEXT,
+                        stato_corrente TEXT NOT NULL
+                    )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS cambio_stato (
+                        id_cambio INTEGER PRIMARY KEY AUTOINCREMENT,
+                        id_scheda INTEGER NOT NULL REFERENCES scheda_riparazione(id_scheda) ON DELETE CASCADE,
+                        stato TEXT NOT NULL,
+                        data_cambio TEXT NOT NULL
+                    )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS pagamento (
+                        id_pagamento INTEGER PRIMARY KEY AUTOINCREMENT,
+                        id_scheda INTEGER NOT NULL REFERENCES scheda_riparazione(id_scheda) ON DELETE CASCADE,
+                        importo_centesimi INTEGER NOT NULL,
+                        tipo TEXT NOT NULL,
+                        data_pagamento TEXT NOT NULL
+                    )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS preventivo (
+                        id_preventivo INTEGER PRIMARY KEY AUTOINCREMENT,
+                        id_scheda INTEGER NOT NULL UNIQUE REFERENCES scheda_riparazione(id_scheda) ON DELETE CASCADE,
+                        stato_preventivo TEXT NOT NULL,
+                        data_invio TEXT,
+                        data_decisione TEXT,
+                        costo_manodopera_centesimi INTEGER NOT NULL
+                    )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS voce_ricambio (
+                        id_preventivo INTEGER NOT NULL REFERENCES preventivo(id_preventivo) ON DELETE CASCADE,
+                        codice_ricambio TEXT NOT NULL REFERENCES ricambio(codice_ricambio),
+                        stato TEXT NOT NULL,
+                        PRIMARY KEY (id_preventivo, codice_ricambio)
+                    )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS ordine_acquisto (
+                        id_ordine INTEGER PRIMARY KEY AUTOINCREMENT,
+                        id_scheda INTEGER NOT NULL UNIQUE REFERENCES scheda_riparazione(id_scheda) ON DELETE CASCADE,
+                        data_ordine TEXT NOT NULL,
+                        data_ricezione TEXT,
+                        stato_ordine TEXT NOT NULL
+                    )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS ordine_ricambio (
+                        id_ordine INTEGER NOT NULL REFERENCES ordine_acquisto(id_ordine) ON DELETE CASCADE,
+                        codice_ricambio TEXT NOT NULL REFERENCES ricambio(codice_ricambio),
+                        PRIMARY KEY (id_ordine, codice_ricambio)
+                    )""");
+        }
+    }
+
+    boolean isInMemory() {
+        return inMemory;
+    }
+
+    @Override
+    public synchronized void close() {
+        if (sharedConnection != null) {
+            try {
+                if (!sharedConnection.isClosed()) {
+                    sharedConnection.close();
+                }
+            } catch (SQLException e) {
+                throw new PersistenzaException("Errore durante la chiusura della connessione SQLite", e);
+            } finally {
+                sharedConnection = null;
+            }
+        }
+    }
+}
