@@ -8,9 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import it.unibg.techrepair.notifica.NotificaClienteObserver;
 
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.HashSet;
+import java.util.Scanner;
 import java.util.Set;
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -39,6 +43,27 @@ public class AppTest {
     @Test
     public void appMainShouldRunWithoutErrors() {
         assertDoesNotThrow(() -> App.main(new String[0]));
+    }
+
+    @Test
+    public void defaultDbPathShouldBeRelative() {
+        assertFalse(App.DEFAULT_DB_PATH.isBlank());
+        assertFalse(Paths.get(App.DEFAULT_DB_PATH).isAbsolute(), "Il path predefinito del DB deve essere relativo");
+    }
+
+    @Test
+    public void creaApplicazioneShouldWireAllComponentsAndCloseCleanly() {
+        Scanner input = new Scanner("");
+        PrintStream output = new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8);
+
+        try (App.ContestoApplicazione contesto = App.creaApplicazione(":memory:", input, output)) {
+            assertNotNull(contesto.getDatabaseManager());
+            assertNotNull(contesto.getClienteService());
+            assertNotNull(contesto.getSchedaService());
+            assertNotNull(contesto.getPreventivoService());
+            assertNotNull(contesto.getMagazzinoService());
+            assertNotNull(contesto.getMenuPrincipale());
+        }
     }
 
     @Test
