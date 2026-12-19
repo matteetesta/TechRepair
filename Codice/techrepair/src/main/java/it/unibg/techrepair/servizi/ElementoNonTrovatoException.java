@@ -20,7 +20,7 @@ public class ElementoNonTrovatoException extends RuntimeException {
      * @param messaggio
      */
     public ElementoNonTrovatoException(String messaggio) {
-        // TODO implement here
+        super(messaggio);
     }
 
 }
