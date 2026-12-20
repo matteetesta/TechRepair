@@ -11,6 +11,7 @@
 |0.5|07/12/2026|Chiuso lo sprint 2: scritti §2.5 (activity diagram `activityOfficina`) e §2.6 (communication diagram `communicationPezzoNonInMagazzino`, scenario S2), con le figure SVG attivate; aggiornate §1.3, §3.4 (DA-05), §3.5, §4.7 e §4.8 (esito dei controlli su activity e communication; chiuso il riquadro sulla checklist)|
 |0.6|13/12/2026|Issue #49 (PR #56): chiuse DA-04 e DA-06; `App` spostata in `app` e struttura base di `cli` (`MenuPrincipale`, `MenuTecnico`, `MenuMagazzino`) nel codice, fuori dal modello StarUML; logger dedicato alle notifiche in `log4j2.xml`; aggiornate §1.3, §2.4, §2.7, §3.3, §3.4 (AD-05, DA-04, DA-06), §4.3, §4.5, §4.6 (nuovi commit) e §4.8|
 |0.7|18/12/2026|Integrati package diagram e component diagram (issue #48, PR #59): §2.7 scritta con le due figure, tabelle delle dipendenze e verifiche; aggiornati allo stato del codice del 17/12/2026 (PR #57 dominio e pattern, PR #58 persistenza SQLite e test sui cicli): §2.2, §3.3, §3.4 (AD-03), §3.5, §3.6, §4.3 (nuovo confronto modello-codice su otto package), §4.4.4, §4.5 (compresa la vista di dettaglio con lo schema del database), §4.6 (nuovi commit), §4.8 e §1.3|
+|0.8|20/12/2026|Issue #53 (PR #60): scritti i corpi dei quattro servizi (nessun `TODO` rimasto nel codice) e 63 nuovi test, 251 in tutto; aggiornati §1.3, §3.6 (verifica sul codice), §4.3 (misure sul codice: righe, complessità ciclomatica, WMC, Ce di `servizi`), §4.4.3, §4.5.3 e §4.5.4 (descrizione dei servizi), §4.6 (nuovi commit), §4.7 (classi di test JUnit) e §4.8|
 
 ## Come leggere questo documento
 
@@ -45,13 +46,13 @@ Riferimenti: Documento 1 (Project Plan, versione 1.1.3), Documento 2 (Gestione d
 |2.4 Sequence diagram|Scritta, con figure|Niente (PR #44 fusa in `main`)|
 |2.5 Activity diagram, 2.6 Communication o timing|Scritte, con figure|Niente (issue #34, PR #46 fusa in `main`)|
 |2.7 Package e component diagram|Scritta, con figure|Niente (issue #48, PR #59 fusa in `main`)|
-|3.1 – 3.6 Architettura|Scritta, allineata al modello|Approvazione del team sui punti di §3.4 (in particolare DA-05); verifica sul codice completo in sprint 4|
+|3.1 – 3.6 Architettura|Scritta, allineata al modello e verificata sul codice al 20/12/2026|Approvazione del team sui punti di §3.4 (in particolare DA-05); verifica con JDepend o Structure101 in sprint 4|
 |4.1 – 4.2 Approccio, principi|Scritti|Niente|
-|4.3 Metriche|Parziale|WMC, A, Ca, Ce, I e NOC calcolati dal modello; A, Ca, Ce e I confrontati con il codice (aggiornato al 17/12/2026, otto package); le altre misure quando i corpi dei servizi sono scritti (sprint 4)|
+|4.3 Metriche|Quasi completa|WMC, A, Ca, Ce, I e NOC calcolati dal modello; A, Ca, Ce, I, righe di codice, WMC e complessità ciclomatica (stima con script) misurati sul codice al 20/12/2026; restano CBO, RFC e LCOM e la conferma dei valori con uno strumento (sprint 4)|
 |4.4 Design pattern|Scritta, con figure|Niente|
-|4.5 Descrizione dei componenti (IEEE 1016)|Parziale|Decomposizione, dipendenze, interfacce, pre/postcondizioni dei servizi e vista di dettaglio del database (schema, percorso, transazioni) scritte; descrizione dei servizi dopo la scrittura dei loro corpi (sprint 3-4)|
-|4.6 Classi generate da StarUML|Scritta (codice generato, PR #43; aggiornata con le PR #56 – #59)|Aggiornare le modifiche manuali man mano che si scrivono i corpi dei metodi|
-|4.7 Tracciabilità|Scritta con le classi del modello|Colonna dei test dal Documento 5|
+|4.5 Descrizione dei componenti (IEEE 1016)|Scritta, con i servizi come implementati (PR #60)|Niente|
+|4.6 Classi generate da StarUML|Scritta (codice generato, PR #43; aggiornata con le PR #56 – #60)|Pulizia finale del codice dei servizi e avvio del menu in `App.main` (§4.6)|
+|4.7 Tracciabilità|Scritta, con le classi di test JUnit|Casi di test dettagliati dal Documento 5|
 |4.8 Verifica del design|Scritta, con esiti su tutti i diagrammi (component e package inclusi)|Niente|
 
 ## 2\. Modelling
@@ -463,7 +464,7 @@ Con queste dipendenze i servizi usano le interfacce dei repository e non conosco
 
 #### 3.3.2 Regole di struttura
 
-1. Nessun ciclo tra package (Project Plan, §4). Sul modello non ce ne sono (analisi sui tipi di attributi, parametri, associazioni e dipendenze; package diagram, §2.7); sul codice l'analisi degli `import` (28/11 e 17/12/2026) non ne trova (§4.3). Dal 15/12/2026 il test `VerificaCicliPackageTest` controlla a ogni esecuzione dei test l'assenza di cicli e le dipendenze ammesse della tabella del §3.3.1; con i corpi dei servizi si ricontrolla con JDepend o Structure101.
+1. Nessun ciclo tra package (Project Plan, §4). Sul modello non ce ne sono (analisi sui tipi di attributi, parametri, associazioni e dipendenze; package diagram, §2.7); sul codice l'analisi degli `import` (28/11, 17/12 e 20/12/2026) non ne trova (§4.3). Dal 15/12/2026 il test `VerificaCicliPackageTest` controlla a ogni esecuzione dei test l'assenza di cicli e le dipendenze ammesse della tabella del §3.3.1; a fine sprint 4 si ricontrolla con JDepend o Structure101.
 2. Information hiding: classi `package-private` quando non servono fuori dal package, attributi `private`, interfacce pubbliche minime.
 3. Il database si raggiunge solo da `persistenza`.
 4. La console (`System.in` e `System.out`) si usa solo in `cli`. Le notifiche passano da Log4j: il logger dedicato di `NotificaClienteObserver` ha un ConsoleAppender e un FileAppender (RV-02, RI-03; AD-05).
@@ -630,10 +631,12 @@ Si usa una valutazione a scenari in forma ridotta, senza un ATAM completo. Gli s
 
 * **Punto di sensibilità:** le interfacce dei repository, da cui dipendono modificabilità e testabilità; la coerenza tra giacenza e reperibilità, da cui dipende l'integrità dei dati.
 * **Punto di compromesso:** livelli e interfacce migliorano la modificabilità ma aumentano il numero di classi e il costo di ogni operazione. Per RP-01 il costo in prestazioni è accettabile.
-* **Rischi:** cicli tra package causati da State e Observer, assenti nel modello e nel codice del 17/12/2026 (§4.3), da ricontrollare a ogni modifica (§3.3.3); un servizio che accumula troppe responsabilità: `SchedaService` ha 14 operazioni ed è il candidato God class da tenere d'occhio con le metriche (§4.3, §4.4.5).
+* **Rischi:** cicli tra package causati da State e Observer, assenti nel modello e nel codice del 20/12/2026 (§4.3), da ricontrollare a ogni modifica (§3.3.3); un servizio che accumula troppe responsabilità: `SchedaService` ha 14 operazioni ed è il candidato God class da tenere d'occhio con le metriche (§4.3, §4.4.5).
 La valutazione è fatta sul progetto e non sul codice: può solo prevedere il comportamento del sistema.
 
-> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* verifica degli scenari di cambiamento sul codice completo (i corpi dei servizi sono ancora da scrivere); cicli e dipendenze già controllati dal test `VerificaCicliPackageTest` e da JDepend o Structure101 a fine sprint · \*Da:\* Responsabile sviluppo e test, con JDepend o Structure101 · \*Quando:\* sprint 4 (22/12 – 4/1)
+**Verifica sul codice (20/12/2026, dopo la PR #60).** Con tutti i corpi scritti gli scenari reggono: CC1 (cambio di DBMS) tocca solo `persistenza`, perché `java.sql` e il driver SQLite compaiono negli `import` di quel package e di nessun altro; CC2 (nuova interfaccia utente) tocca solo `cli`, che importa soltanto `servizi` e `dominio` e che è l'unico a usare `System.out`, `System.in` e `System.err`; CC3 (nuovo canale di notifica) richiede un'implementazione di `SchedaObserver`, perché `SchedaService` aggancia lo stesso osservatore a ogni scheda creata o riletta dal database (gli osservatori non sono salvati; test `osservatoreRiagganciatoDopoIlRiavvioDelServizio`). Il rischio God class di `SchedaService` resta sotto controllo: 12 operazioni pubbliche e WMC 18 sul codice (14 nel modello), 423 righe per i quattro servizi insieme (§4.3).
+
+> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* ripetizione del controllo dei cicli e delle dipendenze con JDepend o Structure101 (il test `VerificaCicliPackageTest` li verifica già a ogni esecuzione dei test) · \*Da:\* Responsabile sviluppo e test · \*Quando:\* sprint 4 (22/12 – 4/1)
 
 ## 4\. Software Design
 
@@ -730,15 +733,15 @@ Dagli `import` del codice generato (`main` al commit `f6d71d3`; 2.776 righe, com
 * **Differenze:** il codice contiene un sottoinsieme delle dipendenze del modello, perché i corpi dei metodi sono ancora vuoti (190 metodi con `TODO implement here`). La dipendenza `dominio → saldo` comparirà quando le classi `RiparataState`, `AnnullataState` e `NonRiparabileState` scriveranno `consegna`; anche la differenza di una dipendenza in `servizi` è di questo tipo. A, Nc, Na e I dei package `repository`, `notifica` e `servizi` coincidono con il modello.
 * Il package radice contiene solo `App` (nessuna dipendenza). Dal 13/12/2026 (issue #49) `App` è nel package `app` e il package radice è vuoto; le nuove dipendenze (`app` → `cli`, `servizi`; `cli` → `servizi`, `dominio`) rispettano il §3.3.1 e non creano cicli.
 
-**Confronto con il codice al 17/12/2026**
+**Confronto con il codice al 20/12/2026**
 
-Dagli `import` dei sorgenti di `src/main/java` (59 file, test esclusi; `main` al commit `ad2bd89`) ho ricalcolato Nc, Na, A, Ca, Ce e I con gli stessi criteri del confronto precedente. Per i cinque package del modello si riporta anche il valore dell'instabilità del modello (I modello).
+Dagli `import` dei sorgenti di `src/main/java` (59 file, test esclusi; `main` al commit `b758156`, dopo la PR #60) ho ricalcolato Nc, Na, A, Ca, Ce e I con gli stessi criteri del confronto precedente. Per i cinque package del modello si riporta anche il valore dell'instabilità del modello (I modello).
 
 |Package|Nc|Na|A|Ca|Ce|I codice|I modello|
 |-|-|-|-|-|-|-|-|
 |`app`|1|0|0,00|0|17|1,00|—|
 |`cli`|3|0|0,00|1|7|0,88|—|
-|`servizi`|5|0|0,00|4|15|0,79|1,00|
+|`servizi`|5|0|0,00|4|20|0,83|1,00|
 |`notifica`|1|0|0,00|1|6|0,86|1,00|
 |`persistenza`|8|0|0,00|1|21|0,95|—|
 |`repository`|5|5|1,00|10|6|0,38|0,60|
@@ -748,10 +751,30 @@ Dagli `import` dei sorgenti di `src/main/java` (59 file, test esclusi; `main` al
 * **Cicli:** nessuno. Il grafo del codice ha 14 dipendenze: le 13 del package diagram (§2.7.1) più `app` → `repository`.
 * **Dipendenza `dominio` → `saldo`:** ora c'è (Ce di `dominio` passa da 0 a 4), come previsto nel confronto del 28/11: le classi `RiparataState`, `AnnullataState` e `NonRiparabileState` scrivono `consegna` con le tre strategie.
 * **Stabilità:** `saldo` (I = 0) e `dominio` (I = 0,18) restano i package più stabili, come richiede AD-01; `app` ha Ca = 0 e I = 1; `persistenza` è molto instabile (I = 0,95) perché dipende da `dominio` e `repository` (Ce = 21 classi) mentre lo usa solo `app`: è atteso per un package che nessun altro livello deve conoscere.
-* **Differenze dal modello:** il codice ha più classi che dipendono da `dominio` e da `repository` (Ca 18 e 10, contro 10 e 4 del modello), perché compaiono `persistenza`, `cli` e `app`; `servizi` ha ora Ca = 4 (`App` e i tre menu), quindi I scende da 1,00 a 0,79. Il valore di Ce di `servizi` (15) è quello del 28/11: i corpi dei servizi non sono ancora scritti e la cifra crescerà.
+* **Differenze dal modello:** il codice ha più classi che dipendono da `dominio` e da `repository` (Ca 18 e 10, contro 10 e 4 del modello), perché compaiono `persistenza`, `cli` e `app`; `servizi` ha Ca = 4 (`App` e i tre menu) e, scritti i corpi dei servizi, Ce = 20 (era 15 il 28/11 e il 17/12): I passa da 1,00 a 0,83. Le nuove dipendenze sono `dominio` (eccezioni, entità, enumerazioni) e `repository`, e restano nel limite del §3.3.1.
 * **Limite:** i valori contano le classi esterne che compaiono negli `import`; non vedono le dipendenze verso classi dello stesso package né quelle verso classi del JDK. Si rifanno con JDepend o Structure101 a fine sviluppo.
 
-> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* CBO, RFC, LCOM, complessità ciclomatica e righe di codice, che richiedono i corpi di tutti i metodi (mancano quelli dei quattro servizi); ricalcolo di Ca, Ce e I con JDepend o Structure101 quando i corpi sono scritti · \*Da:\* Responsabile sviluppo e test · \*Quando:\* sprint 4. Da decidere in riunione dove riportare i valori: in questo documento (design) o nel Documento 5 (il Project Plan assegna le metriche al WP6)
+**Misure sul codice (20/12/2026)**
+
+Con i corpi dei metodi scritti ho misurato righe di codice, complessità ciclomatica e WMC sui 59 file di `src/main/java` (commit `b758156`). Righe e complessità sono una **stima fatta con uno script** (righe senza commenti né righe vuote; complessità = 1 più il numero di `if`, `for`, `while`, `catch`, `case`, `\&\&`, `||` e `?:` per metodo): vanno confermate con uno strumento (per esempio il plugin di metriche dell'IDE).
+
+|Package|File|Righe di codice|
+|-|-|-|
+|`dominio`|32|1.410|
+|`persistenza`|8|1.310|
+|`servizi`|5|423|
+|`cli`|3|252|
+|`app`|1|126|
+|`notifica`|1|76|
+|`repository`|5|39|
+|`saldo`|4|39|
+|Totale|59|3.675|
+
+* **Complessità ciclomatica:** 406 metodi (costruttori e accessori compresi), media 1,84, massimo 23. Il §4.2 fissa il limite di 10 per metodo: **5 metodi lo superano**, `SqliteSchedaRepository.applicaDeltaMagazzino` (23), `DatabaseManager.eseguiInTransazione` (14), il costruttore di `DatabaseManager` (13), `InAttesaApprovazioneState.validaModifica` (12) e `StatoSchedaState.daStato` (11); altri 5 sono tra 8 e 10 (`SqliteSchedaRepository.salvaPreventivoERicambi`, `InAttesaApprovazioneState.modificaPreventivo`, `MenuTecnico.avvia`, `MenuMagazzino.avvia`, `Validatore.validaCoerenzaGiacenza`). Sono quasi tutti metodi di `persistenza` o di smistamento (`switch` sugli stati o sulle voci di menu): vanno semplificati o giustificati nella revisione di sprint 4.
+* **WMC sul codice** (ogni metodo con peso 1, compresi costruttori, accessori e metodi privati, perciò più alto del modello): `SchedaRiparazione` 46 (modello 32), `Preventivo` 29 (17), `StatoSchedaState` 24 (21), `Ricambio` 19 (10), `SchedaService` 18 (14), `PreventivoService` 12 (10), `MagazzinoService` 12 (10), `Validatore` 10 (9), `ClienteService` 5, `Dispositivo` 14, `SqliteSchedaRepository` 31. Nessun servizio ha crescite anomale: gli scarti dal modello sono accessori e metodi di supporto aggiunti nel codice.
+* **Dipendenze di libreria:** `java.sql` e il driver SQLite compaiono solo in `persistenza`, Log4j solo in `servizi`, `app` e `notifica`.
+
+> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* CBO, RFC e LCOM; conferma con uno strumento di righe e complessità ciclomatica (oggi stimate con uno script) e di Ca, Ce e I (JDepend o Structure101); decisione sui cinque metodi con complessità sopra 10 (semplificarli o giustificarli); decisione su dove riportare i valori: in questo documento (design) o nel Documento 5 (il Project Plan assegna le metriche al WP6) · \*Da:\* Responsabile sviluppo e test · \*Quando:\* sprint 4
 
 ### 4.4 Design pattern
 
@@ -802,7 +825,7 @@ Operazioni ammesse da ciascuno stato (coincidono con gli eventi del diagramma, c
 * **Contesto:** tre eventi producono una notifica simulata al cliente: invio del preventivo (anche in caso di modifica), impossibilità di riparare per ricambio fuori produzione, riparazione completata.
 * **Problema:** la scheda non deve sapere come né dove notificare (log, console, in futuro email o SMS) e deve poter aggiungere canali senza modifiche (scenario CC3).
 * **Soluzione:** la scheda (soggetto) avvisa gli osservatori registrati a ogni evento; ciascun osservatore decide cosa farne.
-* **Applicazione:** interfaccia `SchedaObserver` con l'operazione `aggiorna(scheda, evento)` e enumerazione `EventoScheda` (PREVENTIVO\_INVIATO, RICAMBIO\_FUORI\_PRODUZIONE, RIPARAZIONE\_COMPLETATA). `SchedaRiparazione` tiene gli osservatori registrati (`aggiungiOsservatore`, `rimuoviOsservatore`) e li avvisa con `notificaOsservatori`, nelle azioni di ingresso degli stati IN\_ATTESA\_APPROVAZIONE, NON\_RIPARABILE e RIPARATA (§2.3). L'implementazione `NotificaClienteObserver`, nel package `notifica`, compone il messaggio e lo scrive con un logger Log4j dedicato con ConsoleAppender e FileAppender: così la notifica compare in console e resta tracciata su file (DA-02 chiusa, AD-05). `SchedaService` riceve un osservatore nel costruttore.
+* **Applicazione:** interfaccia `SchedaObserver` con l'operazione `aggiorna(scheda, evento)` e enumerazione `EventoScheda` (PREVENTIVO\_INVIATO, RICAMBIO\_FUORI\_PRODUZIONE, RIPARAZIONE\_COMPLETATA). `SchedaRiparazione` tiene gli osservatori registrati (`aggiungiOsservatore`, `rimuoviOsservatore`) e li avvisa con `notificaOsservatori`, nelle azioni di ingresso degli stati IN\_ATTESA\_APPROVAZIONE, NON\_RIPARABILE e RIPARATA (§2.3). L'implementazione `NotificaClienteObserver`, nel package `notifica`, compone il messaggio e lo scrive con un logger Log4j dedicato con ConsoleAppender e FileAppender: così la notifica compare in console e resta tracciata su file (DA-02 chiusa, AD-05). `SchedaService` riceve un osservatore nel costruttore e lo aggancia a ogni scheda che crea o rilegge dal database (in `apriScheda`, in `cercaPerId`, nelle tre ricerche e in `salva`): gli osservatori non sono salvati e, dopo un riavvio, le schede rilette li ricevono di nuovo (test `osservatoreRiagganciatoDopoIlRiavvioDelServizio`).
 * **Requisiti:** RF-06, RF-12, RF-16, RI-03, RV-02.
 * **Punto di attenzione:** `SchedaService` accetta un solo osservatore; per più canali serve un osservatore composito (§2.2, punto 5).
 
@@ -933,8 +956,10 @@ Operazioni pubbliche dal class diagram di design. `?` indica un risultato che pu
 |`PreventivoService.modificaPreventivo`|Scheda in `IN\_ATTESA\_APPROVAZIONE`; codici ricambio esistenti e `costoManodopera` valido|Rimuove e rilascia le voci `IMPEGNATO` tolte, aggiorna manodopera, riporta in `BOZZA` e applica le aggiunte: tutti disponibili → reinvio + notifica `PREVENTIVO\_INVIATO`; almeno uno con `giacenza = 0` → `IN\_VERIFICA\_MAGAZZINO`; almeno uno `FUORI\_PRODUZIONE` → `NON\_RIPARABILE`, rilascio impegnati e notifica `RICAMBIO\_FUORI\_PRODUZIONE`. Salva la scheda|
 |`PreventivoService.approvaPreventivo` / `rifiutaPreventivo`|Scheda in `IN\_ATTESA\_APPROVAZIONE`|Approvazione: blocca il preventivo (`approva(oggi)`), passa a `IN\_ATTESA\_RICAMBI` se esistono voci `DA\_ORDINARE` altrimenti `IN\_RIPARAZIONE`. Rifiuto: `rifiuta(oggi)`, passa a `ANNULLATA` e rilascia i ricambi `IMPEGNATO`. Salva la scheda|
 |`MagazzinoService.confermaRicambiOrdinabili` / `segnalaFuoriProduzione`|Scheda in `IN\_VERIFICA\_MAGAZZINO` (e `codiceRicambio` esistente per la segnalazione)|Conferma: marca `ORDINABILE` i ricambi `DA\_ORDINARE` e riporta la scheda in `IN\_DIAGNOSI`. Segnalazione: marca il ricambio `FUORI\_PRODUZIONE`, porta a `NON\_RIPARABILE`, rilascia impegnati e notifica `RICAMBIO\_FUORI\_PRODUZIONE`. Salva la scheda|
-|`MagazzinoService.emettiOrdine` / `registraRicezioneOrdine`|`emettiOrdine`: scheda in `IN\_ATTESA\_RICAMBI` con voci `DA\_ORDINARE`. `registraRicezioneOrdine`: ordine `idOrdine` esistente e `IN\_CORSO`|Emissione: crea `OrdineAcquisto` `IN\_CORSO`, lo associa alla scheda e salva in transazione unica. Ricezione: registra data ricezione, assegna le voci `DA\_ORDINARE` → `IMPEGNATO` senza toccare la giacenza libera, porta la scheda a `IN\_RIPARAZIONE` e salva|
-|`MagazzinoService.inserisciRicambio` / `rifornisciRicambio`|Input validi, codice non duplicato (inserimento) o esistente (rifornimento), `quantita > 0` e coerenza giacenza/reperibilità (RF-18, RF-19)|Persiste il ricambio o incrementa la giacenza riportando la reperibilità a `DISPONIBILE` in `RicambioRepository`; altrimenti `DatiNonValidiException` o `ElementoNonTrovatoException`|
+|`MagazzinoService.emettiOrdine` / `registraRicezioneOrdine`|`emettiOrdine`: scheda in `IN\_ATTESA\_RICAMBI`, con preventivo e voci `DA\_ORDINARE`, senza un ordine già emesso. `registraRicezioneOrdine`: `idOrdine` non nullo, ordine esistente e `IN\_CORSO`|Emissione: crea `OrdineAcquisto` `IN\_CORSO`, lo associa alla scheda e salva in transazione unica. Ricezione: registra data ricezione, assegna le voci `DA\_ORDINARE` → `IMPEGNATO` senza toccare la giacenza libera, porta la scheda a `IN\_RIPARAZIONE` e salva|
+|`MagazzinoService.inserisciRicambio` / `rifornisciRicambio`|Input validi, codice non duplicato (inserimento) o esistente (rifornimento), `quantita > 0` e coerenza giacenza/reperibilità (RF-18, RF-19)|Persiste il ricambio (il codice è ripulito dagli spazi) o incrementa la giacenza riportando la reperibilità a `DISPONIBILE` in `RicambioRepository`; altrimenti `DatiNonValidiException` (dati non validi o codice duplicato) o `ElementoNonTrovatoException` (codice inesistente)|
+
+Le tabelle sopra descrivono le operazioni come sono state implementate nella PR #60. Gli errori sono sempre dello stesso tipo: `DatiNonValidiException` per dati nulli o non validi, `ElementoNonTrovatoException` per scheda, ordine o ricambio inesistente, `OperazioneNonConsentitaException` per un'operazione che lo stato non ammette (per esempio `emettiOrdine` con un ordine già emesso, `registraRicezioneOrdine` su un ordine già ricevuto, `aggiornaSeriale` fuori da `IN\_RIPARAZIONE`).
 
 #### 4.5.4 Vista di dettaglio
 
@@ -964,7 +989,11 @@ Le date sono salvate come testo. Il `Preventivo` ha un'associazione uno a uno co
 
 **Cosa verificano i test** (`SqlitePersistenzaTest`, 14 test): rifiuto dei percorsi non validi, creazione della cartella e dello schema; salvataggio e rilettura di cliente, dispositivo, ricambio, scheda, preventivo, voci e ordine; vincoli di unicità del codice fiscale (senza distinzione di maiuscole) e del seriale; importi esatti in centesimi; rollback atomico su errore SQL con identificativi lasciati vuoti; rilascio della giacenza una sola volta per le schede annullate e chiuse; aggiornamento del seriale.
 
-> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* corpi dei quattro servizi (39 metodi con `// TODO implement here`, tutti in `servizi`) e descrizione dei loro algoritmi e della gestione delle eccezioni · \*Da:\* Responsabile sviluppo e test · \*Quando:\* sprint 3 e sprint 4
+**Servizi** (issue #53, PR #60)
+
+I quattro servizi hanno 49 metodi e 423 righe di codice. Ogni operazione segue lo stesso schema: carica la scheda con `SchedaService.cercaPerId` (che solleva `DatiNonValidiException` se l'identificativo è nullo ed `ElementoNonTrovatoException` se la scheda non c'è), delega l'evento al dominio (lo stato corrente decide se è ammesso e calcola l'effetto, §2.3), salva con `SchedaService.salva` (visibilità di package: aggancia l'osservatore e chiama `SchedaRepository.salva`, cioè una sola transazione, §4.5.4) e scrive un messaggio di log con Log4j. I servizi non contengono regole di stato: le regole stanno in `dominio`, la persistenza in `persistenza`.
+
+**Cosa verificano i test dei servizi** (63 test in `ClienteServiceTest` 9, `SchedaServiceTest` 17, `PreventivoServiceTest` 23 e `MagazzinoServiceTest` 14): la classe di supporto `AmbienteServizi` monta i servizi come fa `App`, con un database SQLite in memoria, i cinque repository veri e un osservatore che registra le notifiche, quindi sono test di integrazione tra `servizi`, `dominio`, `repository` e `persistenza`. Coprono le precondizioni e le eccezioni delle tabelle del §4.5.3 e due flussi completi: `flussoCompletoRiparazioneNotificheESaldo` (dall'accettazione alla consegna, con notifiche e saldo) e `flussoCompletoOrdineRicezioneRiparazioneEConsegna` (con ricambio da ordinare); tra gli altri, `modificaPreventivoNonValidaNonAlteraNullaSuDatabase` verifica che un input non valido non lasci modifiche parziali.
 
 ### 4.6 Classi generate da StarUML
 
@@ -1020,9 +1049,9 @@ Altri file toccati nello stesso commit: `pom.xml` (dipendenza `sqlite-jdbc`), `.
 |Logger delle notifiche|`4110d62`|09/12/2026|`log4j2.xml`: logger `it.unibg.techrepair.notifica` su Console e file, root logger solo su file; test sul `log4j2.xml` in `AppTest`|
 |Fusione in `main`|`9c25f44`|13/12/2026|Merge della pull request #56|
 
-Sono modifiche manuali al codice, non a classi generate. `MenuTecnico` e `MenuMagazzino` hanno visibilità di package, mentre `MenuPrincipale` e `App` sono pubbliche. `App` e i menu non sono nel modello StarUML (che ha solo i due package vuoti, §2.7): i menu funzioneranno per intero quando i servizi saranno scritti.
+Sono modifiche manuali al codice, non a classi generate. `MenuTecnico` e `MenuMagazzino` hanno visibilità di package, mentre `MenuPrincipale` e `App` sono pubbliche. `App` e i menu non sono nel modello StarUML (che ha solo i due package vuoti, §2.7): ora che i servizi sono scritti i menu hanno tutto ciò che serve, manca solo l'avvio in `App.main`.
 
-**Corpi dei metodi, persistenza, diagrammi** (issue #52, #51 e #48)
+**Corpi dei metodi, persistenza, diagrammi, servizi** (issue #52, #51, #48 e #53)
 
 |Passo|Commit|Data|Contenuto|
 |-|-|-|-|
@@ -1035,34 +1064,38 @@ Sono modifiche manuali al codice, non a classi generate. `MenuTecnico` e `MenuMa
 |Fusione in `main`|`ad2bd89`|17/12/2026|Merge della pull request #58|
 |Component e package diagram|`ad39f26`, `453ed5d`, `7dcf30f`, `2789cf3`, `5f9d26c`|15 – 16/12/2026|Diagrammi nel file `TR\_DiagramsUML.mdj` e SVG `packageDiagram` e `componentDiagram` (issue #48)|
 |Fusione in `main`|`7c1caa4`|16/12/2026|Merge della pull request #59|
+|Servizi|`561747c`|19/12/2026|Corpi dei metodi di `ClienteService`, `SchedaService`, `PreventivoService` e `MagazzinoService` e di `ElementoNonTrovatoException`; test di integrazione dei servizi con `AmbienteServizi` (issue #53)|
+|Rifiniture|`aed245f`|20/12/2026|`inserisciRicambio` toglie gli spazi dal codice; test sulle date|
+|Fusione in `main`|`b758156`|20/12/2026|Merge della pull request #60|
 
-Nelle classi generate la PR #57 ha riempito i corpi dei metodi di `dominio`, `saldo` e `notifica` (27 file modificati su 37; nessuna classe aggiunta o tolta). Un controllo automatico sui nomi trova nel codice tutte le 154 operazioni che il modello assegna a questi tre package. In totale rispetto al 13/12/2026 cambiano 36 file in `src/main` (3.255 righe aggiunte, 315 tolte) e 14 file di test (3.483 righe aggiunte). I metodi di test sono 188 (JUnit).
+Nelle classi generate la PR #57 ha riempito i corpi dei metodi di `dominio`, `saldo` e `notifica` (27 file modificati su 37; nessuna classe aggiunta o tolta). Un controllo automatico sui nomi trova nel codice tutte le 154 operazioni che il modello assegna a questi tre package. In totale rispetto al 13/12/2026 cambiano 36 file in `src/main` (3.255 righe aggiunte, 315 tolte) e 14 file di test (3.483 righe aggiunte). I metodi di test erano 188 (JUnit) il 17/12/2026. Dopo la PR #60 sono 251: la PR ha toccato 5 file di `src/main` (463 righe aggiunte, 152 tolte) e aggiunto 5 file di test (1.245 righe). In totale rispetto al 13/12/2026 cambiano 41 file in `src/main` (3.718 righe aggiunte, 467 tolte) e 19 file di test (4.728 righe aggiunte).
 
-**Da scrivere**
+**Da fare**
 
-* I corpi dei quattro servizi e di `ElementoNonTrovatoException`: nel codice restano 39 occorrenze di `// TODO implement here` (erano 190), tutte in `servizi`; `dominio`, `saldo` e `notifica` sono completi.
-* L'avvio del menu in `App.main`, che oggi stampa solo il log di avvio.
+* I corpi di tutti i metodi sono scritti: nel codice non restano occorrenze di `// TODO implement here` (erano 190 il 28/11, 39 il 17/12).
+* L'avvio del menu in `App.main`, che oggi stampa solo il log di avvio (`creaApplicazione` assembla già database, repository, servizi e menu).
+* Pulizia dei servizi: ognuno dei quattro ha ancora il costruttore pubblico senza argomenti generato da StarUML (lascia i campi a `null`) accanto a quello vero, e restano commenti Javadoc vuoti generati; vanno tolti, con il modello aggiornato di conseguenza.
 * Controlli di coerenza sul codice: i sei `setId...` e le tre factory `ricostruisci` previsti dal modello (§2.2, punto 3) sono presenti.
 
-> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* aggiornamento di questa tabella con le modifiche manuali che si aggiungeranno scrivendo i corpi dei servizi · \*Da:\* Responsabile sviluppo e test · \*Quando:\* sprint 3 e sprint 4
+> \*\*DA COMPLETARE\*\* · \*Si aspetta:\* decisione e modifica sui due punti della pulizia (costruttori generati e commenti vuoti) e sull'avvio del menu; poi aggiornamento di questa tabella · \*Da:\* Responsabile sviluppo e test · \*Quando:\* sprint 4
 
 ### 4.7 Tracciabilità requisiti–design
 
-Per gruppi funzionali, con le classi del modello. I gruppi vanno confrontati con il Documento 3 prima della consegna; i test si aggiungono quando c'è il Documento 5.
+Per gruppi funzionali, con le classi del modello. I gruppi vanno confrontati con il Documento 3 prima della consegna. L'ultima colonna elenca le classi di test JUnit presenti nel codice che verificano ogni gruppo; i singoli casi di test, collegati ai requisiti, sono nel Documento 5.
 
-|Requisiti|Componenti|Pattern|Diagrammi|Test (Documento 5)|
+|Requisiti|Componenti|Pattern|Diagrammi|Classi di test JUnit (dettaglio nel Documento 5)|
 |-|-|-|-|-|
-|Accettazione: RF-01 – RF-03|`ClienteService`, `SchedaService.apriScheda` e `generaRicevutaIngresso`; `dominio` (Cliente, Dispositivo, SchedaRiparazione, Pagamento); `cli`; `persistenza`|—|Class diagram (entità, servizi), state machine (transizione 1), sequence accettazione, activity|Da compilare|
-|Diagnosi e preventivo: RF-04 – RF-08|`SchedaService` (diagnosi), `PreventivoService`; `dominio` (Preventivo, VoceRicambio)|State (blocco dopo l'approvazione), Observer (notifica di invio)|Class diagram (entità, servizi, state), sequence preventivo, state machine, activity|Da compilare|
-|Ricambi e magazzino: RF-09 – RF-11, RF-19|`MagazzinoService`; `dominio` (Ricambio, OrdineAcquisto)|State (IN\_VERIFICA\_MAGAZZINO, IN\_ATTESA\_RICAMBI)|Class diagram, sequence preventivo, sequence ordine pezzo di ricambio, communication, activity|Da compilare|
-|Consegna e pagamento: RF-12 – RF-14|`SchedaService` (`chiudiRiparazione`, `consegnaDispositivo`); `saldo`; `dominio` (Pagamento)|Strategy, Observer (riparazione completata)|Class diagram (strategy e observer), sequence consegna, activity|Da compilare|
-|Eccezioni: RF-15, RF-16|Classi di stato, `PreventivoService.rifiutaPreventivo`, `SchedaService.registraRinuncia`, `MagazzinoService.segnalaFuoriProduzione`|State, Observer|State machine, frammenti `alt` e `break`, activity (decisioni di eccezione)|Da compilare|
-|Consultazione: RF-17|`SchedaService` (`cercaPer...`), `MagazzinoService.consultaInventario`, repository (`trovaPer...`)|—|Class diagram (servizi)|Da compilare|
-|Validazione: RF-18|`Validatore`, `DatiNonValidiException`, `OperazioneNonConsentitaException`, usati dai servizi (non da `cli`)|—|Class diagram (enumerazioni, validatore, eccezioni)|Da compilare|
-|Interfacce: RI-01 – RI-03|`cli`, `persistenza`, `SchedaObserver` e `NotificaClienteObserver` (Log4j)|Observer|Class diagram (strategy e observer)|Da compilare|
-|Database: RD-01 – RD-03|`persistenza`, `repository` (cinque interfacce)|—|Class diagram (servizi)|Da compilare|
-|Vincoli: RV-01 – RV-04|`pom.xml`, Log4j, State|State|State machine|Da compilare|
-|Qualità: RQ-01 – RQ-06|Vedi §3.1|Strategy (RQ-01)|—|Da compilare|
+|Accettazione: RF-01 – RF-03|`ClienteService`, `SchedaService.apriScheda` e `generaRicevutaIngresso`; `dominio` (Cliente, Dispositivo, SchedaRiparazione, Pagamento); `cli`; `persistenza`|—|Class diagram (entità, servizi), state machine (transizione 1), sequence accettazione, activity|`ClienteServiceTest`, `SchedaServiceTest`, `ValidatoreTest`, `SqlitePersistenzaTest`|
+|Diagnosi e preventivo: RF-04 – RF-08|`SchedaService` (diagnosi), `PreventivoService`; `dominio` (Preventivo, VoceRicambio)|State (blocco dopo l'approvazione), Observer (notifica di invio)|Class diagram (entità, servizi, state), sequence preventivo, state machine, activity|`PreventivoServiceTest`, `PreventivoTest`, `SchedaRiparazioneTest`, `StatoSchedaStateTest`|
+|Ricambi e magazzino: RF-09 – RF-11, RF-19|`MagazzinoService`; `dominio` (Ricambio, OrdineAcquisto)|State (IN\_VERIFICA\_MAGAZZINO, IN\_ATTESA\_RICAMBI)|Class diagram, sequence preventivo, sequence ordine pezzo di ricambio, communication, activity|`MagazzinoServiceTest`, `RicambioTest`|
+|Consegna e pagamento: RF-12 – RF-14|`SchedaService` (`chiudiRiparazione`, `consegnaDispositivo`); `saldo`; `dominio` (Pagamento)|Strategy, Observer (riparazione completata)|Class diagram (strategy e observer), sequence consegna, activity|`CalcoloSaldoStrategyTest`, `SchedaServiceTest`, `SchedaRiparazioneTest`|
+|Eccezioni: RF-15, RF-16|Classi di stato, `PreventivoService.rifiutaPreventivo`, `SchedaService.registraRinuncia`, `MagazzinoService.segnalaFuoriProduzione`|State, Observer|State machine, frammenti `alt` e `break`, activity (decisioni di eccezione)|`StatoSchedaStateTest`, `SchedaRiparazioneTest`, `PreventivoServiceTest`, `MagazzinoServiceTest`, `NotificaClienteObserverTest`|
+|Consultazione: RF-17|`SchedaService` (`cercaPer...`), `MagazzinoService.consultaInventario`, repository (`trovaPer...`)|—|Class diagram (servizi)|`SchedaServiceTest`, `MagazzinoServiceTest`, `SqlitePersistenzaTest`|
+|Validazione: RF-18|`Validatore`, `DatiNonValidiException`, `OperazioneNonConsentitaException`, usati dai servizi (non da `cli`)|—|Class diagram (enumerazioni, validatore, eccezioni)|`ValidatoreTest`, `ClienteServiceTest`|
+|Interfacce: RI-01 – RI-03|`cli`, `persistenza`, `SchedaObserver` e `NotificaClienteObserver` (Log4j)|Observer|Class diagram (strategy e observer)|`MenuPrincipaleTest`, `AppTest`, `NotificaClienteObserverTest`, `SqlitePersistenzaTest`|
+|Database: RD-01 – RD-03|`persistenza`, `repository` (cinque interfacce)|—|Class diagram (servizi)|`SqlitePersistenzaTest`, `DatabaseSetupTest`|
+|Vincoli: RV-01 – RV-04|`pom.xml`, Log4j, State|State|State machine|`VerificaCicliPackageTest`, `StatoSchedaStateTest`, `AppTest`|
+|Qualità: RQ-01 – RQ-06|Vedi §3.1|Strategy (RQ-01)|—|`CalcoloSaldoStrategyTest`, `VerificaCicliPackageTest`, `SqlitePersistenzaTest`|
 
 ### 4.8 Verifica del design
 
@@ -1077,7 +1110,7 @@ Come previsto dal Project Plan (§9), il design si verifica con revisioni sistem
 * **Component diagram:** un componente per package, interfacce fornite e richieste coerenti con i repository e con i due pattern del class diagram, operazioni uguali a quelle del modello.
 * **Trasversale:** i nomi dei diagrammi coincidono con quelli del class diagram e della Specifica; ogni flusso di eccezione ha una transizione, un frammento `alt` e almeno un test (Documento 2, §2.4).
 
-**Esito dei controlli (diagrammi fino al 16/12/2026, codice fino al 17/12/2026)**
+**Esito dei controlli (diagrammi fino al 16/12/2026, codice fino al 20/12/2026)**
 
 * **Class diagram di design:** entità, enumerazioni, nomi dei pattern, tipi degli importi, visibilità, molteplicità e assenza di cicli tra package sono conformi (§2.2). Da correggere: molteplicità dei pagamenti (`1..\*` invece di `1..2`). Da annotare: doppia rappresentazione dello stato, accesso per la persistenza, attributo derivato `totaleCalcolato`, osservatore unico.
 * **State machine:** stato iniziale e finale presenti; evento, guardia ed effetto sulle transizioni; tutte le 23 righe della Specifica coperte; nessuno stato irraggiungibile; eventi coerenti con le classi di stato (§2.3). Da decidere/allineare: ricambio fuori produzione aggiunto da ACCETTATA (DA-05); effetto della transizione 5; `preventivo.riportaInBozza()` sulle transizioni 14 – 16.
@@ -1089,6 +1122,7 @@ Come previsto dal Project Plan (§9), il design si verifica con revisioni sistem
 * **Package diagram (16/12/2026, issue #48):** 8 package e 13 dipendenze, coincidenti con la tabella del §3.3.1; grafo aciclico; nessun ciclo neppure negli `import` del codice, che aggiungono solo `app` → `repository` (§2.7.1, §4.3). Figura collegata in §2.7.
 * **Component diagram (16/12/2026, issue #48):** 9 componenti, 7 interfacce, 7 realizzazioni e 18 dipendenze; le operazioni delle interfacce coincidono con il class diagram; coerente con il package diagram e con il codice (§2.7.2). Figura collegata in §2.7.
 * **Codice al 17/12/2026 (issue #52, #51):** `dominio`, `saldo`, `notifica` e `persistenza` scritti, 188 metodi di test; `VerificaCicliPackageTest` controlla cicli, dipendenze ammesse, import senza `\*` e uso di `System.out`/`in`/`err` solo in `cli`; restano da scrivere i corpi dei quattro servizi (39 occorrenze di `TODO`). Compilazione ed esecuzione dei test con Maven non verificate da me: da lanciare in locale (`mvn test`).
+* **Codice al 20/12/2026 (issue #53):** corpi dei quattro servizi scritti, nessun `TODO` rimasto, 251 metodi di test (63 nuovi, di integrazione sui servizi); `java.sql` solo in `persistenza`, `System.out`/`in`/`err` solo in `cli`, grafo dei package aciclico con 14 dipendenze (§4.3). Trovato dalle misure: 5 metodi con complessità ciclomatica stimata sopra 10 (limite del §4.2), da semplificare o giustificare. Compilazione ed esecuzione dei test con Maven non verificate da me: da lanciare in locale (`mvn test`).
 * **Diagrammi ancora da verificare:** nessuno. Se cambiano le classi del modello, vanno ricontrollati package e component diagram.
 
 La checklist sopra è quella adottata dal team (Project Plan, §9) e vale per tutti i diagrammi del capitolo 2.
