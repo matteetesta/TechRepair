@@ -1,5 +1,6 @@
 package it.unibg.techrepair.servizi;
 
+import static it.unibg.techrepair.servizi.AmbienteServizi.assertDataOdierna;
 import static it.unibg.techrepair.servizi.AmbienteServizi.euro;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -76,15 +77,17 @@ public class MagazzinoServiceTest {
 
     @Test
     void inserisciRicambioPersisteEConsultaInventarioOrdinaPerCodice() {
-        Ricambio inserito = servizio.inserisciRicambio("Z-01", "Altoparlante", QualitaRicambio.COMPATIBILE, euro("12.5"), 4, Reperibilita.DISPONIBILE);
+        Ricambio inserito = servizio.inserisciRicambio(" Z-01 ", "Altoparlante", QualitaRicambio.COMPATIBILE, euro("12.5"), 4, Reperibilita.DISPONIBILE);
         servizio.inserisciRicambio("A-01", "Batteria", QualitaRicambio.ORIGINALE, euro("40.00"), 0, Reperibilita.DA_VERIFICARE);
+        servizio.rifornisciRicambio("Z-01", 1);
 
+        assertEquals("Z-01", inserito.getCodiceRicambio());
         assertEquals(euro("12.50"), inserito.getPrezzoUnitario());
         List<Ricambio> inventario = servizio.consultaInventario();
         assertEquals(2, inventario.size());
         assertEquals("A-01", inventario.get(0).getCodiceRicambio());
         assertEquals("Z-01", inventario.get(1).getCodiceRicambio());
-        assertEquals(4, inventario.get(1).getGiacenza());
+        assertEquals(5, inventario.get(1).getGiacenza());
         assertEquals(QualitaRicambio.COMPATIBILE, inventario.get(1).getQualita());
         assertEquals(euro("12.50"), inventario.get(1).getPrezzoUnitario());
     }
@@ -229,11 +232,12 @@ public class MagazzinoServiceTest {
         assertEquals(1, inAttesa.size());
         assertEquals(id, inAttesa.get(0).getIdScheda());
 
+        LocalDate primaOrdine = LocalDate.now();
         OrdineAcquisto ordine = servizio.emettiOrdine(id);
 
         assertNotNull(ordine.getIdOrdine());
         assertEquals(StatoOrdine.IN_CORSO, ordine.getStatoOrdine());
-        assertEquals(LocalDate.now(), ordine.getDataOrdine());
+        assertDataOdierna(primaOrdine, ordine.getDataOrdine());
         assertEquals(1, ordine.getRicambiOrdinati().size());
         OrdineAcquisto salvato = amb.ordineRepo.trovaPerScheda(id);
         assertEquals(ordine.getIdOrdine(), salvato.getIdOrdine());
@@ -241,13 +245,14 @@ public class MagazzinoServiceTest {
         assertNotNull(amb.ricarica(id).getOrdineAcquisto());
         assertThrows(OperazioneNonConsentitaException.class, () -> servizio.emettiOrdine(id));
 
+        LocalDate primaRicezione = LocalDate.now();
         servizio.registraRicezioneOrdine(ordine.getIdOrdine());
 
         SchedaRiparazione inRiparazione = amb.ricarica(id);
         assertEquals(StatoScheda.IN_RIPARAZIONE, inRiparazione.getStatoCorrente());
         assertEquals(StatoVoce.IMPEGNATO, inRiparazione.getPreventivo().getVociRicambio().get(0).getStato());
         assertEquals(StatoOrdine.RICEVUTO, inRiparazione.getOrdineAcquisto().getStatoOrdine());
-        assertEquals(LocalDate.now(), amb.ordineRepo.trovaPerId(ordine.getIdOrdine()).getDataRicezione());
+        assertDataOdierna(primaRicezione, amb.ordineRepo.trovaPerId(ordine.getIdOrdine()).getDataRicezione());
         assertEquals(0, amb.giacenza("SCH-01"), "Il pezzo ordinato non consuma giacenza libera");
         assertTrue(servizio.schedeInAttesaRicambi().isEmpty());
         assertThrows(OperazioneNonConsentitaException.class, () -> servizio.registraRicezioneOrdine(ordine.getIdOrdine()));

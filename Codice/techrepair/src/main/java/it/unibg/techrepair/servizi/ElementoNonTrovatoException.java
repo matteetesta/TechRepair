@@ -1,7 +1,5 @@
 package it.unibg.techrepair.servizi;
 
-import java.lang.RuntimeException;
-
 
 /**
  * Identificativo o criterio inesistente.

@@ -1,5 +1,6 @@
 package it.unibg.techrepair.servizi;
 
+import static it.unibg.techrepair.servizi.AmbienteServizi.assertDataOdierna;
 import static it.unibg.techrepair.servizi.AmbienteServizi.euro;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -53,6 +54,7 @@ public class SchedaServiceTest {
 
     @Test
     void apriSchedaCreaSchedaAccettataConAnticipoEPersiste() {
+        LocalDate prima = LocalDate.now();
         Dispositivo dispositivo = amb.dispositivo("SN-001");
 
         SchedaRiparazione scheda = servizio.apriScheda(dispositivo, "Non si accende");
@@ -62,7 +64,7 @@ public class SchedaServiceTest {
         SchedaRiparazione salvata = amb.ricarica(scheda.getIdScheda());
         assertEquals(StatoScheda.ACCETTATA, salvata.getStatoCorrente());
         assertEquals("Non si accende", salvata.getGuastoDichiarato());
-        assertEquals(LocalDate.now(), salvata.getDataIngresso());
+        assertDataOdierna(prima, salvata.getDataIngresso());
         assertEquals(1, salvata.getPagamenti().size());
         Pagamento anticipo = salvata.getPagamenti().get(0);
         assertEquals(TipoPagamento.DIAGNOSI_INIZIALE, anticipo.getTipo());
@@ -164,6 +166,7 @@ public class SchedaServiceTest {
 
     @Test
     void rinunciaEConsegnaChiudonoLaSchedaSenzaSaldo() {
+        LocalDate prima = LocalDate.now();
         Integer id = amb.apriScheda("SN-001");
 
         servizio.registraRinuncia(id);
@@ -174,7 +177,7 @@ public class SchedaServiceTest {
         assertEquals(euro("0.00"), saldo.getImporto());
         SchedaRiparazione chiusa = amb.ricarica(id);
         assertEquals(StatoScheda.CHIUSA, chiusa.getStatoCorrente());
-        assertEquals(LocalDate.now(), chiusa.getDataChiusura());
+        assertDataOdierna(prima, chiusa.getDataChiusura());
         assertEquals(2, chiusa.getPagamenti().size());
         assertThrows(OperazioneNonConsentitaException.class, () -> servizio.consegnaDispositivo(id));
         assertThrows(OperazioneNonConsentitaException.class, () -> servizio.registraRinuncia(id));

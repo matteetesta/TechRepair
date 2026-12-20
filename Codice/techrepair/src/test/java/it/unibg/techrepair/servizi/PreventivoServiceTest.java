@@ -1,5 +1,6 @@
 package it.unibg.techrepair.servizi;
 
+import static it.unibg.techrepair.servizi.AmbienteServizi.assertDataOdierna;
 import static it.unibg.techrepair.servizi.AmbienteServizi.euro;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -239,12 +240,13 @@ public class PreventivoServiceTest {
 
     @Test
     void inviaPreventivoNotificaIlClienteEBloccaLaBozza() {
+        LocalDate prima = LocalDate.now();
         Integer id = schedaConPreventivoInviato();
 
         SchedaRiparazione salvata = amb.ricarica(id);
         assertEquals(StatoScheda.IN_ATTESA_APPROVAZIONE, salvata.getStatoCorrente());
         assertEquals(StatoPreventivo.INVIATO, salvata.getPreventivo().getStatoPreventivo());
-        assertEquals(LocalDate.now(), salvata.getPreventivo().getDataInvio());
+        assertDataOdierna(prima, salvata.getPreventivo().getDataInvio());
         assertEquals(euro("35.00"), salvata.getPreventivo().calcolaTotale());
         assertEquals(List.of(EventoScheda.PREVENTIVO_INVIATO), amb.notifiche.eventi());
         assertThrows(OperazioneNonConsentitaException.class, () -> servizio.aggiungiRicambio(id, "A-01"));
@@ -253,6 +255,7 @@ public class PreventivoServiceTest {
 
     @Test
     void approvaPreventivoSenzaVociDaOrdinarePortaInRiparazione() {
+        LocalDate prima = LocalDate.now();
         Integer id = schedaConPreventivoInviato();
 
         servizio.approvaPreventivo(id);
@@ -260,7 +263,7 @@ public class PreventivoServiceTest {
         SchedaRiparazione salvata = amb.ricarica(id);
         assertEquals(StatoScheda.IN_RIPARAZIONE, salvata.getStatoCorrente());
         assertEquals(StatoPreventivo.APPROVATO, salvata.getPreventivo().getStatoPreventivo());
-        assertEquals(LocalDate.now(), salvata.getPreventivo().getDataDecisione());
+        assertDataOdierna(prima, salvata.getPreventivo().getDataDecisione());
         assertEquals(2, amb.giacenza("A-01"));
         assertThrows(OperazioneNonConsentitaException.class, () -> servizio.approvaPreventivo(id));
         assertThrows(OperazioneNonConsentitaException.class, () -> servizio.rifiutaPreventivo(id));

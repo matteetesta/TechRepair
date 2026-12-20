@@ -72,12 +72,13 @@ public class MagazzinoService {
      * @throws DatiNonValidiException se i dati non sono validi o coerenti, o il codice e' gia' a catalogo
      */
     public Ricambio inserisciRicambio(String codiceRicambio, String nome, QualitaRicambio qualita, BigDecimal prezzoUnitario, Integer giacenza, Reperibilita reperibilita) {
-        Ricambio ricambio = new Ricambio(codiceRicambio, nome, qualita, prezzoUnitario, giacenza, reperibilita);
-        if (ricambi.trovaPerCodice(codiceRicambio) != null) {
-            throw new DatiNonValidiException("Il ricambio con codice " + codiceRicambio + " e' gia' presente a catalogo.");
+        String codiceNormalizzato = codiceRicambio == null ? null : codiceRicambio.trim();
+        Ricambio ricambio = new Ricambio(codiceNormalizzato, nome, qualita, prezzoUnitario, giacenza, reperibilita);
+        if (ricambi.trovaPerCodice(codiceNormalizzato) != null) {
+            throw new DatiNonValidiException("Il ricambio con codice " + codiceNormalizzato + " e' gia' presente a catalogo.");
         }
         ricambi.salva(ricambio);
-        LOGGER.info("Inserito a catalogo il ricambio {} (giacenza {})", codiceRicambio, giacenza);
+        LOGGER.info("Inserito a catalogo il ricambio {} (giacenza {})", codiceNormalizzato, giacenza);
         return ricambio;
     }
 

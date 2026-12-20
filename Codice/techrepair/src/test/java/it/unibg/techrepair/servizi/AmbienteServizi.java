@@ -20,7 +20,11 @@ import it.unibg.techrepair.repository.OrdineRepository;
 import it.unibg.techrepair.repository.RicambioRepository;
 import it.unibg.techrepair.repository.SchedaRepository;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -116,6 +120,13 @@ final class AmbienteServizi implements AutoCloseable {
 
     static BigDecimal euro(String importo) {
         return new BigDecimal(importo);
+    }
+
+    static void assertDataOdierna(LocalDate prima, LocalDate effettiva) {
+        LocalDate dopo = LocalDate.now();
+        assertNotNull(effettiva);
+        assertFalse(effettiva.isBefore(prima), "Data " + effettiva + " precedente a " + prima);
+        assertFalse(effettiva.isAfter(dopo), "Data " + effettiva + " successiva a " + dopo);
     }
 
     /** Osservatore di test: registra gli eventi notificati e l'id della scheda. */
