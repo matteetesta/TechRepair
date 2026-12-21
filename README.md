@@ -83,9 +83,9 @@ TechRepair/
 
 ## Team e ruoli
 
-| Membro | Ruolo | Responsabilità principali |
-| :--- | :--- | :--- |
-| **Matteo Testa** | Project Manager e Configuration Manager | Pianificazione, gestione board e issue, configurazione repository, registro ore |
-| **Alice Rota** | Analista dei requisiti | Elicitazione e specifica dei requisiti, casi d'uso, scenari e flussi di eccezione |
-| **Mattia Maggioni** | Architetto | Architettura del sistema, modellazione UML e design pattern |
-| **Alessandro Benigni** | Responsabile sviluppo e test | Implementazione, test di unità, copertura e metriche |
+| Membro | GitHub | Ruolo | Responsabilità principali |
+| :--- | :--- | :--- | :--- |
+| **Matteo Testa** | [@matteetesta](https://github.com/matteetesta) | Project Manager e Configuration Manager | Pianificazione, gestione board e issue, configurazione repository, registro ore |
+| **Alice Rota** | [@alicerota05](https://github.com/alicerota05) | Analista dei requisiti | Elicitazione e specifica dei requisiti, casi d'uso, scenari e flussi di eccezione |
+| **Mattia Maggioni** | [@Tia0210](https://github.com/Tia0210) | Architetto | Architettura del sistema, modellazione UML e design pattern |
+| **Alessandro Benigni** | [@AleBenUni](https://github.com/AleBenUni) | Responsabile sviluppo e test | Implementazione, test di unità, copertura e metriche |
