@@ -8,10 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import it.unibg.techrepair.notifica.NotificaClienteObserver;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashSet;
 import java.util.Scanner;
@@ -41,8 +44,26 @@ public class AppTest {
     }
 
     @Test
-    public void appMainShouldRunWithoutErrors() {
-        assertDoesNotThrow(() -> App.main(new String[0]));
+    public void appMainShouldRunWithoutErrors() throws Exception {
+        InputStream originalIn = System.in;
+        PrintStream originalOut = System.out;
+        Path dbFile = Paths.get(App.DEFAULT_DB_PATH);
+        boolean dbPreesistente = Files.exists(dbFile);
+        ByteArrayOutputStream outBytes = new ByteArrayOutputStream();
+        try {
+            System.setIn(new ByteArrayInputStream(("0" + System.lineSeparator()).getBytes(StandardCharsets.UTF_8)));
+            System.setOut(new PrintStream(outBytes, true, StandardCharsets.UTF_8));
+            assertDoesNotThrow(() -> App.main(new String[0]));
+        } finally {
+            System.setIn(originalIn);
+            System.setOut(originalOut);
+            if (!dbPreesistente) {
+                Files.deleteIfExists(dbFile);
+            }
+        }
+        String testo = outBytes.toString(StandardCharsets.UTF_8);
+        assertTrue(testo.contains("Tech Repair - Scelta ruolo"));
+        assertTrue(testo.contains("Chiusura Tech Repair."));
     }
 
     @Test
