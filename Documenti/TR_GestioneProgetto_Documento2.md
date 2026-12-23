@@ -232,7 +232,7 @@ La stima per ciascun membro è di 4 ore nello sprint 0 e 8 ore in ciascuno degli
 |Sprint 0|12 ott - 9 nov|16|8.50|0|0|4.50|13|
 |Sprint 1|10 - 23 nov|32|10|9|6|10|35|
 |Sprint 2|24 nov - 7 dic|32|8|9|8|10|35|
-|Sprint 3|8 - 21 dic|32||||||
+|Sprint 3|8 - 21 dic|32|6|6|10|10|32|
 |Sprint 4|22 dic - 4 gen|32||||||
 |Sprint 5|5 - 8 gen|0||||||
 |**Totale**||**144**||||||
@@ -254,8 +254,8 @@ La stima per ciascun membro è di 4 ore nello sprint 0 e 8 ore in ciascuno degli
 |Sprint 0|Scadenza del 9 novembre superata (chiusura il 19/11); 13 ore effettive su 16 stimate (Rota e Maggioni a 0h)|Attesa approvazione del Project Plan da parte del Prof. Gargantini (ottenuta il 18/11 su issue #14); attività iniziali di setup e piano a carico di PM e Resp. sviluppo|Date, ore e work package riallineati nel Project Plan 1.1.0; milestone chiusa il 19/11 (9/9 issue); ore non spese compensabili negli sprint successivi|
 |Sprint 1|Chiuso il 19/11, quattro giorni prima della scadenza del 23/11; 35 ore effettive su 32 stimate (+3h, incluse 12h di revisione)|Lavoro dello sprint completato in anticipo con revisioni approfondite su requisiti, specifica logica e documento 2|Sprint 2 avviato il 19/11 senza modificare il calendario del Project Plan; +3h da compensare rispetto al monte ore residuo|
 |Sprint 2|Avvio anticipato dal 24/11 al 19/11, con scadenza del 7/12 e 32 ore invariate|Sprint 1 concluso prima|Tempo extra usato come margine per il blocco del file StarUML|
-|Sprint 3||||
-|Sprint 4||||
+|Sprint 3|Nessuno: sprint iniziato l'8/12 e concluso il 21/12, nelle date del Project Plan|-|-|
+|Sprint 4|Avvio posticipato rispetto al 22/12; scadenza del 4/01 e 32 ore invariate|Esame del 22/12 (rischio «sovrapposizione con gli esami di altri corsi» del Project Plan, §6)|Si usa il margine dello sprint 5 solo se serve|
 |Sprint 5||||
 
 
