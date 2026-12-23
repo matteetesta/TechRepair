@@ -2,9 +2,12 @@ package it.unibg.techrepair.dominio;
 
 import it.unibg.techrepair.saldo.CalcoloSaldoStrategy;
 
+import java.math.BigDecimal;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.math.BigDecimal;
+import java.util.function.Supplier;
 
 /**
  * State: comportamento della SchedaRiparazione nello stato corrente. L'implementazione di default di ogni evento solleva OperazioneNonConsentitaException; gli stati concreti ridefiniscono solo le transizioni ammesse (Specifica sez. 5).
@@ -178,25 +181,36 @@ abstract class StatoSchedaState {
         throw nonConsentita(scheda, "consegna");
     }
 
+    private static final Map<StatoScheda, Supplier<StatoSchedaState>> FACTORY_STATI = creaFactoryStati();
+
+    private static Map<StatoScheda, Supplier<StatoSchedaState>> creaFactoryStati() {
+        Map<StatoScheda, Supplier<StatoSchedaState>> mappa = new EnumMap<>(StatoScheda.class);
+        mappa.put(StatoScheda.ACCETTATA, AccettataState::new);
+        mappa.put(StatoScheda.IN_DIAGNOSI, InDiagnosiState::new);
+        mappa.put(StatoScheda.IN_VERIFICA_MAGAZZINO, InVerificaMagazzinoState::new);
+        mappa.put(StatoScheda.IN_ATTESA_APPROVAZIONE, InAttesaApprovazioneState::new);
+        mappa.put(StatoScheda.IN_ATTESA_RICAMBI, InAttesaRicambiState::new);
+        mappa.put(StatoScheda.IN_RIPARAZIONE, InRiparazioneState::new);
+        mappa.put(StatoScheda.RIPARATA, RiparataState::new);
+        mappa.put(StatoScheda.ANNULLATA, AnnullataState::new);
+        mappa.put(StatoScheda.NON_RIPARABILE, NonRiparabileState::new);
+        mappa.put(StatoScheda.CHIUSA, ChiusaState::new);
+        return mappa;
+    }
+
     /**
      * Ricostruisce l'oggetto stato dal valore persistito statoCorrente.
-     * @param stato 
-     * @return
+     *
+     * @param stato stato persistito della scheda
+     * @return istanza dello stato concreto corrispondente
      */
     public static StatoSchedaState daStato(StatoScheda stato) {
         Objects.requireNonNull(stato, "Lo stato da ricostruire e' obbligatorio.");
-        return switch (stato) {
-            case ACCETTATA -> new AccettataState();
-            case IN_DIAGNOSI -> new InDiagnosiState();
-            case IN_VERIFICA_MAGAZZINO -> new InVerificaMagazzinoState();
-            case IN_ATTESA_APPROVAZIONE -> new InAttesaApprovazioneState();
-            case IN_ATTESA_RICAMBI -> new InAttesaRicambiState();
-            case IN_RIPARAZIONE -> new InRiparazioneState();
-            case RIPARATA -> new RiparataState();
-            case ANNULLATA -> new AnnullataState();
-            case NON_RIPARABILE -> new NonRiparabileState();
-            case CHIUSA -> new ChiusaState();
-        };
+        Supplier<StatoSchedaState> factory = FACTORY_STATI.get(stato);
+        if (factory == null) {
+            throw new IllegalArgumentException("Stato scheda non supportato: " + stato);
+        }
+        return factory.get();
     }
 
     /**

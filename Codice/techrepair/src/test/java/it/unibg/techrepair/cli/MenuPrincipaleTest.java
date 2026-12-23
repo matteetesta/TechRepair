@@ -3,10 +3,6 @@ package it.unibg.techrepair.cli;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import it.unibg.techrepair.app.App;
-import it.unibg.techrepair.servizi.ClienteService;
-import it.unibg.techrepair.servizi.MagazzinoService;
-import it.unibg.techrepair.servizi.PreventivoService;
-import it.unibg.techrepair.servizi.SchedaService;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -29,14 +25,12 @@ public class MenuPrincipaleTest {
         ByteArrayOutputStream outBytes = new ByteArrayOutputStream();
         PrintStream out = new PrintStream(outBytes, true, StandardCharsets.UTF_8);
 
-        MenuPrincipale menu = App.creaMenuPrincipale(
+        try (App.ContestoApplicazione contesto = App.creaApplicazione(
+                ":memory:",
                 new Scanner(in, StandardCharsets.UTF_8),
-                out,
-                new ClienteService(),
-                new SchedaService(),
-                new PreventivoService(),
-                new MagazzinoService());
-        menu.avvia();
+                out)) {
+            contesto.getMenuPrincipale().avvia();
+        }
 
         String testo = outBytes.toString(StandardCharsets.UTF_8);
         assertTrue(testo.contains("Scelta non valida"));
