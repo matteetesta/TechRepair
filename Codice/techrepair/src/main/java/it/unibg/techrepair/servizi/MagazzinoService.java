@@ -100,9 +100,7 @@ public class MagazzinoService {
      * @param idScheda scheda IN_VERIFICA_MAGAZZINO
      */
     public void confermaRicambiOrdinabili(Integer idScheda) {
-        SchedaRiparazione scheda = schedaService.cercaPerId(idScheda);
-        scheda.confermaRicambiOrdinabili();
-        schedaService.salva(scheda);
+        schedaService.eseguiSuScheda(idScheda, SchedaRiparazione::confermaRicambiOrdinabili);
         LOGGER.info("Scheda {}: ricambi da ordinare confermati ORDINABILE", idScheda);
     }
 
@@ -113,10 +111,10 @@ public class MagazzinoService {
      * @param codiceRicambio codice di un ricambio DA_ORDINARE della scheda
      */
     public void segnalaFuoriProduzione(Integer idScheda, String codiceRicambio) {
-        SchedaRiparazione scheda = schedaService.cercaPerId(idScheda);
-        Ricambio ricambio = trovaRicambio(codiceRicambio);
-        scheda.segnalaFuoriProduzione(ricambio);
-        schedaService.salva(scheda);
+        schedaService.eseguiSuScheda(idScheda, scheda -> {
+            Ricambio ricambio = trovaRicambio(codiceRicambio);
+            scheda.segnalaFuoriProduzione(ricambio);
+        });
         LOGGER.info("Scheda {}: ricambio {} segnalato FUORI_PRODUZIONE", idScheda, codiceRicambio);
     }
 
@@ -135,7 +133,17 @@ public class MagazzinoService {
      * @return l'ordine IN_CORSO, con identificativo assegnato
      */
     public OrdineAcquisto emettiOrdine(Integer idScheda) {
-        SchedaRiparazione scheda = schedaService.cercaPerId(idScheda);
+        OrdineAcquisto ordine = schedaService.eseguiSuSchedaConRisultato(idScheda, scheda -> {
+            validaEmissioneOrdine(scheda);
+            OrdineAcquisto nuovo = new OrdineAcquisto(scheda, scheda.getPreventivo().getRicambiDaOrdinare(), LocalDate.now());
+            scheda.registraOrdine(nuovo);
+            return nuovo;
+        });
+        LOGGER.info("Scheda {}: emesso ordine di acquisto {}", idScheda, ordine.getIdOrdine());
+        return ordine;
+    }
+
+    private static void validaEmissioneOrdine(SchedaRiparazione scheda) {
         if (scheda.getStatoCorrente() != StatoScheda.IN_ATTESA_RICAMBI) {
             throw new OperazioneNonConsentitaException(scheda.getStatoCorrente(), "emettiOrdine");
         }
@@ -146,11 +154,11 @@ public class MagazzinoService {
         if (preventivo == null) {
             throw new OperazioneNonConsentitaException("Operazione 'emettiOrdine' non consentita: la scheda non ha un preventivo.");
         }
-        OrdineAcquisto ordine = new OrdineAcquisto(scheda, preventivo.getRicambiDaOrdinare(), LocalDate.now());
-        scheda.registraOrdine(ordine);
-        schedaService.salva(scheda);
-        LOGGER.info("Scheda {}: emesso ordine di acquisto {}", idScheda, ordine.getIdOrdine());
-        return ordine;
+        for (Ricambio ricambio : preventivo.getRicambiDaOrdinare()) {
+            if (ricambio.isFuoriProduzione()) {
+                throw new OperazioneNonConsentitaException("Impossibile emettere l'ordine: il ricambio " + ricambio.getCodiceRicambio() + " e' FUORI_PRODUZIONE.");
+            }
+        }
     }
 
     /**
@@ -170,10 +178,9 @@ public class MagazzinoService {
         if (Boolean.TRUE.equals(ordine.isRicevuto())) {
             throw new OperazioneNonConsentitaException("L'ordine di acquisto " + idOrdine + " e' gia' stato ricevuto.");
         }
-        // Ricarica la scheda tramite SchedaService per agganciare l'osservatore delle notifiche.
-        SchedaRiparazione scheda = schedaService.cercaPerId(ordine.getSchedaAssociata().getIdScheda());
-        scheda.registraRicezioneOrdine();
-        schedaService.salva(scheda);
+        SchedaRiparazione scheda = schedaService.eseguiSuScheda(
+                ordine.getSchedaAssociata().getIdScheda(),
+                SchedaRiparazione::registraRicezioneOrdine);
         LOGGER.info("Ordine {} ricevuto: scheda {} in {}", idOrdine, scheda.getIdScheda(), scheda.getStatoCorrente());
     }
 

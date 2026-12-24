@@ -38,6 +38,9 @@ public class App {
         LOGGER.info("Avvio applicazione Tech Repair");
         try (ContestoApplicazione contesto = creaApplicazione()) {
             contesto.getMenuPrincipale().avvia();
+        } catch (RuntimeException e) {
+            LOGGER.error("Errore fatale durante l'esecuzione di Tech Repair", e);
+            throw e;
         }
     }
 
@@ -60,8 +63,8 @@ public class App {
         DatabaseManager dbManager = new DatabaseManager(dbPath);
         try {
             return assemblaContesto(dbManager, null, null);
-        } catch (RuntimeException e) {
-            dbManager.close();
+        } catch (RuntimeException | Error e) {
+            chiudiSilenziosamente(dbManager, e);
             throw e;
         }
     }
@@ -92,9 +95,17 @@ public class App {
         DatabaseManager dbManager = new DatabaseManager(dbPath);
         try {
             return assemblaContesto(dbManager, input, output);
-        } catch (RuntimeException e) {
-            dbManager.close();
+        } catch (RuntimeException | Error e) {
+            chiudiSilenziosamente(dbManager, e);
             throw e;
+        }
+    }
+
+    private static void chiudiSilenziosamente(DatabaseManager dbManager, Throwable errorePrimario) {
+        try {
+            dbManager.close();
+        } catch (RuntimeException closeEx) {
+            errorePrimario.addSuppressed(closeEx);
         }
     }
 

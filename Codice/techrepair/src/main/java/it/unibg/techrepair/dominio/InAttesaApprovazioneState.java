@@ -41,18 +41,19 @@ class InAttesaApprovazioneState extends StatoSchedaState {
         Set<Ricambio> daRimuovere = rimozioni == null ? Collections.emptySet() : rimozioni;
         boolean fuoriProduzione = validaModifica(preventivo, daAggiungere, daRimuovere, costoManodopera);
 
+        if (fuoriProduzione) {
+            scheda.cambiaStato(new NonRiparabileState());
+            return;
+        }
+
+        preventivo.riportaInBozza();
         for (Ricambio ricambio : daRimuovere) {
             preventivo.rimuoviVoce(ricambio);
         }
         if (costoManodopera != null) {
             preventivo.impostaCostoManodopera(costoManodopera);
         }
-        preventivo.riportaInBozza();
 
-        if (fuoriProduzione) {
-            scheda.cambiaStato(new NonRiparabileState());
-            return;
-        }
         boolean nuovoEsaurito = false;
         for (Ricambio ricambio : daAggiungere) {
             if (!preventivo.aggiungiVoce(ricambio).isImpegnato()) {
@@ -88,6 +89,9 @@ class InAttesaApprovazioneState extends StatoSchedaState {
 
     private static void validaRimozioni(Preventivo preventivo, Set<Ricambio> daRimuovere) {
         for (Ricambio ricambio : daRimuovere) {
+            if (ricambio == null) {
+                throw new DatiNonValidiException("I ricambi da rimuovere non possono contenere valori nulli.");
+            }
             if (!preventivo.contiene(ricambio)) {
                 throw new DatiNonValidiException("Il ricambio " + ricambio.getCodiceRicambio() + " non e' presente nel preventivo.");
             }
@@ -97,7 +101,13 @@ class InAttesaApprovazioneState extends StatoSchedaState {
     private static boolean validaAggiunteEVerificaFuoriProduzione(Preventivo preventivo, Set<Ricambio> daAggiungere, Set<Ricambio> daRimuovere) {
         boolean fuoriProduzione = false;
         for (Ricambio ricambio : daAggiungere) {
-            if (preventivo.contiene(ricambio) && !daRimuovere.contains(ricambio)) {
+            if (ricambio == null) {
+                throw new DatiNonValidiException("I ricambi da aggiungere non possono contenere valori nulli.");
+            }
+            if (daRimuovere.contains(ricambio)) {
+                throw new DatiNonValidiException("Il ricambio " + ricambio.getCodiceRicambio() + " non puo' essere contemporaneamente aggiunto e rimosso.");
+            }
+            if (preventivo.contiene(ricambio)) {
                 throw new DatiNonValidiException("Il ricambio " + ricambio.getCodiceRicambio() + " e' gia' presente nel preventivo.");
             }
             fuoriProduzione = fuoriProduzione || ricambio.isFuoriProduzione();
@@ -120,6 +130,11 @@ class InAttesaApprovazioneState extends StatoSchedaState {
     @Override
     public void approvaPreventivo(SchedaRiparazione scheda) {
         Preventivo preventivo = preventivoObbligatorio(scheda, "approvaPreventivo");
+        for (Ricambio ricambio : preventivo.getRicambiDaOrdinare()) {
+            if (ricambio.isFuoriProduzione()) {
+                throw new OperazioneNonConsentitaException("Il ricambio " + ricambio.getCodiceRicambio() + " e' FUORI_PRODUZIONE: impossibile approvare il preventivo.");
+            }
+        }
         preventivo.approva(LocalDate.now());
         if (preventivo.haVociDaOrdinare()) {
             scheda.cambiaStato(new InAttesaRicambiState());

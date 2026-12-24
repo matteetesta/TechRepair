@@ -140,7 +140,7 @@ public class SqliteOrdineRepository implements OrdineRepository {
                 FROM ordine_ricambio oir
                 JOIN ricambio r ON r.codice_ricambio = oir.codice_ricambio
                 WHERE oir.id_ordine = ?
-                ORDER BY r.codice_ricambio
+                ORDER BY oir.rowid
                 """;
         Set<Ricambio> ricambi = new LinkedHashSet<>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {

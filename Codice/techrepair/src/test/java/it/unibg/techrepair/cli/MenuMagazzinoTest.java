@@ -93,7 +93,7 @@ public class MenuMagazzinoTest {
         }
 
         String testo = out.toString(StandardCharsets.UTF_8);
-        assertTrue(testo.contains("Scelta non valida. Inserire un numero tra 0 e 4."));
+        assertTrue(testo.contains("Scelta non valida. Inserire un numero tra 0 e 5."));
         assertTrue(testo.contains("Inventario vuoto."));
         assertTrue(testo.contains("Scelta non valida. Inserire 1, 2 oppure 0."));
         assertTrue(testo.contains("Ricambio inserito a catalogo:"));
@@ -211,6 +211,45 @@ public class MenuMagazzinoTest {
         assertTrue(testo.contains("Emesso ordine #1 per la scheda #1"));
         assertTrue(testo.contains("Ordine associato: #1 [IN_CORSO]"));
         assertTrue(testo.contains("Ricezione registrata per l'ordine #1."));
+    }
+
+    @Test
+    public void dovrebbeRifiutareIdNonInVerificaEConsultareSchedeEGestireOverflow() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (App.ContestoApplicazione ctx = creaContesto(
+                out,
+                "2",             // Menu Magazzino
+                "1",             // Verifica reperibilita' -> ID non presente in verifica (999)
+                "999",
+                "3",             // Gestione catalogo
+                "1",             // Inserimento con importo in notazione scientifica -> Errore
+                "BAD-1",
+                "Test",
+                "1",
+                "1e20",
+                "2",             // Rifornimento con overflow -> Errore senza corrompere DB
+                "BATT-OVF",
+                "2147483647",
+                "0",
+                "5",             // Consultazione schede dal menu magazzino (RF-17)
+                "1",
+                "1",
+                "0",
+                "0",
+                "0"
+        )) {
+            preparaSchedaInVerifica(ctx, "BATT-OVF");
+            ctx.getMagazzinoService().rifornisciRicambio("BATT-OVF", 2);
+            ctx.getMenuPrincipale().avvia();
+            assertEquals(2, ctx.getMagazzinoService().consultaInventario().get(0).getGiacenza());
+        }
+
+        String testo = out.toString(StandardCharsets.UTF_8);
+        assertTrue(testo.contains("non e' tra quelle in attesa di verifica magazzino."));
+        assertTrue(testo.contains("Inserire un importo numerico valido"));
+        assertTrue(testo.contains("La giacenza risultante supera il limite massimo consentito."));
+        assertTrue(testo.contains("=== Scheda #1 ==="));
+        assertTrue(testo.contains("Storico stati:"));
     }
 
     private static void preparaSchedaInVerifica(App.ContestoApplicazione ctx, String codiceRicambio) {

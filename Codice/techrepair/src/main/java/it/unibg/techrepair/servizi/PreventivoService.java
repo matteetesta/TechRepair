@@ -44,9 +44,7 @@ public class PreventivoService {
      * @param costo costo di manodopera, maggiore o uguale a 0,00 con al piu' 2 decimali
      */
     public void impostaCostoManodopera(Integer idScheda, BigDecimal costo) {
-        SchedaRiparazione scheda = schedaService.cercaPerId(idScheda);
-        scheda.impostaCostoManodopera(costo);
-        schedaService.salva(scheda);
+        schedaService.eseguiSuScheda(idScheda, scheda -> scheda.impostaCostoManodopera(costo));
     }
 
     /**
@@ -57,10 +55,10 @@ public class PreventivoService {
      * @param codiceRicambio codice del ricambio a catalogo
      */
     public void aggiungiRicambio(Integer idScheda, String codiceRicambio) {
-        SchedaRiparazione scheda = schedaService.cercaPerId(idScheda);
-        Ricambio ricambio = trovaRicambio(codiceRicambio);
-        scheda.aggiungiRicambio(ricambio);
-        schedaService.salva(scheda);
+        SchedaRiparazione scheda = schedaService.eseguiSuScheda(idScheda, s -> {
+            Ricambio ricambio = trovaRicambio(codiceRicambio);
+            s.aggiungiRicambio(ricambio);
+        });
         LOGGER.info("Scheda {}: aggiunto ricambio {} (stato scheda {})", idScheda, codiceRicambio, scheda.getStatoCorrente());
     }
 
@@ -71,10 +69,10 @@ public class PreventivoService {
      * @param codiceRicambio codice del ricambio da togliere
      */
     public void rimuoviRicambio(Integer idScheda, String codiceRicambio) {
-        SchedaRiparazione scheda = schedaService.cercaPerId(idScheda);
-        Ricambio ricambio = trovaRicambio(codiceRicambio);
-        scheda.rimuoviRicambio(ricambio);
-        schedaService.salva(scheda);
+        schedaService.eseguiSuScheda(idScheda, s -> {
+            Ricambio ricambio = trovaRicambio(codiceRicambio);
+            s.rimuoviRicambio(ricambio);
+        });
         LOGGER.info("Scheda {}: rimosso ricambio {}", idScheda, codiceRicambio);
     }
 
@@ -82,18 +80,14 @@ public class PreventivoService {
      * @param idScheda scheda in IN_DIAGNOSI con almeno una voce DA_ORDINARE
      */
     public void richiediVerificaMagazzino(Integer idScheda) {
-        SchedaRiparazione scheda = schedaService.cercaPerId(idScheda);
-        scheda.richiediVerificaMagazzino();
-        schedaService.salva(scheda);
+        schedaService.eseguiSuScheda(idScheda, SchedaRiparazione::richiediVerificaMagazzino);
     }
 
     /**
      * @param idScheda scheda in IN_DIAGNOSI con preventivo inviabile (notifica PREVENTIVO_INVIATO)
      */
     public void inviaPreventivo(Integer idScheda) {
-        SchedaRiparazione scheda = schedaService.cercaPerId(idScheda);
-        scheda.inviaPreventivo();
-        schedaService.salva(scheda);
+        schedaService.eseguiSuScheda(idScheda, SchedaRiparazione::inviaPreventivo);
     }
 
     /**
@@ -106,11 +100,11 @@ public class PreventivoService {
      * @param costoManodopera nuovo costo di manodopera ({@code null} = invariato)
      */
     public void modificaPreventivo(Integer idScheda, Set<String> codiciDaAggiungere, Set<String> codiciDaRimuovere, BigDecimal costoManodopera) {
-        SchedaRiparazione scheda = schedaService.cercaPerId(idScheda);
-        Set<Ricambio> aggiunte = risolviRicambi(codiciDaAggiungere);
-        Set<Ricambio> rimozioni = risolviRicambi(codiciDaRimuovere);
-        scheda.modificaPreventivo(aggiunte, rimozioni, costoManodopera);
-        schedaService.salva(scheda);
+        SchedaRiparazione scheda = schedaService.eseguiSuScheda(idScheda, s -> {
+            Set<Ricambio> aggiunte = risolviRicambi(codiciDaAggiungere);
+            Set<Ricambio> rimozioni = risolviRicambi(codiciDaRimuovere);
+            s.modificaPreventivo(aggiunte, rimozioni, costoManodopera);
+        });
         LOGGER.info("Scheda {}: preventivo modificato (stato scheda {})", idScheda, scheda.getStatoCorrente());
     }
 
@@ -118,18 +112,14 @@ public class PreventivoService {
      * @param idScheda scheda in IN_ATTESA_APPROVAZIONE (passa a IN_ATTESA_RICAMBI o IN_RIPARAZIONE)
      */
     public void approvaPreventivo(Integer idScheda) {
-        SchedaRiparazione scheda = schedaService.cercaPerId(idScheda);
-        scheda.approvaPreventivo();
-        schedaService.salva(scheda);
+        schedaService.eseguiSuScheda(idScheda, SchedaRiparazione::approvaPreventivo);
     }
 
     /**
      * @param idScheda scheda in IN_ATTESA_APPROVAZIONE (passa ad ANNULLATA rilasciando i ricambi impegnati)
      */
     public void rifiutaPreventivo(Integer idScheda) {
-        SchedaRiparazione scheda = schedaService.cercaPerId(idScheda);
-        scheda.rifiutaPreventivo();
-        schedaService.salva(scheda);
+        schedaService.eseguiSuScheda(idScheda, SchedaRiparazione::rifiutaPreventivo);
     }
 
     /**

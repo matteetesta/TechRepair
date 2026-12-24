@@ -1,5 +1,6 @@
 package it.unibg.techrepair.cli;
 
+import it.unibg.techrepair.dominio.CambioStato;
 import it.unibg.techrepair.dominio.Cliente;
 import it.unibg.techrepair.dominio.DatiNonValidiException;
 import it.unibg.techrepair.dominio.Dispositivo;
@@ -8,20 +9,26 @@ import it.unibg.techrepair.dominio.Pagamento;
 import it.unibg.techrepair.dominio.Preventivo;
 import it.unibg.techrepair.dominio.Ricambio;
 import it.unibg.techrepair.dominio.SchedaRiparazione;
+import it.unibg.techrepair.dominio.StatoScheda;
 import it.unibg.techrepair.dominio.VoceRicambio;
+import it.unibg.techrepair.servizi.SchedaService;
 
 import java.io.PrintStream;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Scanner;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Utility di lettura input e formattazione output condivisa dai menu CLI (RI-01).
  */
 final class ConsoleIO {
+
+    private static final Pattern IMPORTO_PATTERN = Pattern.compile("^[+-]?\\d+(?:[.,]\\d+)?$");
 
     private final Scanner input;
     private final PrintStream output;
@@ -77,6 +84,10 @@ final class ConsoleIO {
      */
     BigDecimal leggiImportoOpzionale(String prompt) {
         String testo = leggiRiga(prompt);
+        return parseImportoOpzionale(testo);
+    }
+
+    static BigDecimal parseImportoOpzionale(String testo) {
         if (testo == null || testo.isEmpty()) {
             return null;
         }
@@ -87,7 +98,10 @@ final class ConsoleIO {
      * Legge un elenco di codici ricambio separati da virgola (riga vuota = insieme vuoto).
      */
     Set<String> leggiCodiciOpzionali(String prompt) {
-        String testo = leggiRiga(prompt);
+        return parseCodiciOpzionali(leggiRiga(prompt));
+    }
+
+    static Set<String> parseCodiciOpzionali(String testo) {
         Set<String> codici = new LinkedHashSet<>();
         if (testo == null || testo.isEmpty()) {
             return codici;
@@ -158,9 +172,55 @@ final class ConsoleIO {
         if (scheda.getDiagnosiTecnica() != null) {
             output.println("Diagnosi tecnica: " + scheda.getDiagnosiTecnica());
         }
+        stampaStoricoStati(scheda.getStoricoStati());
         stampaPreventivo(scheda.getPreventivo());
         stampaOrdine(scheda.getOrdineAcquisto());
         stampaPagamenti(scheda.getPagamenti());
+    }
+
+    void stampaInventario(List<Ricambio> inventario) {
+        output.println();
+        output.println("-- Inventario ricambi --");
+        if (inventario.isEmpty()) {
+            output.println("Inventario vuoto.");
+            return;
+        }
+        for (Ricambio ricambio : inventario) {
+            stampaRicambio(ricambio);
+        }
+    }
+
+    void cercaSchedaPerId(SchedaService schedaService) {
+        Integer idScheda = leggiIntero("ID scheda: ");
+        if (idScheda == null) {
+            return;
+        }
+        stampaDettaglioScheda(schedaService.cercaPerId(idScheda));
+    }
+
+    void cercaSchedePerCodiceFiscale(SchedaService schedaService) {
+        String cf = leggiRiga("Codice fiscale cliente: ");
+        if (cf == null) {
+            return;
+        }
+        stampaElencoSchede(schedaService.cercaPerCodiceFiscale(cf));
+    }
+
+    void cercaSchedePerSeriale(SchedaService schedaService) {
+        String seriale = leggiRiga("Seriale dispositivo: ");
+        if (seriale == null) {
+            return;
+        }
+        stampaElencoSchede(schedaService.cercaPerSeriale(seriale));
+    }
+
+    void cercaSchedePerStato(SchedaService schedaService) {
+        output.println("Stati disponibili:");
+        StatoScheda stato = leggiEnum("Stato (numero o nome): ", StatoScheda.values(), "stato scheda");
+        if (stato == null) {
+            return;
+        }
+        stampaElencoSchede(schedaService.cercaPerStato(stato));
     }
 
     void stampaRicambio(Ricambio ricambio) {
@@ -176,7 +236,17 @@ final class ConsoleIO {
         if (importo == null) {
             return "0,00 EUR";
         }
-        return importo.setScale(2).toPlainString().replace('.', ',') + " EUR";
+        return importo.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + " EUR";
+    }
+
+    private void stampaStoricoStati(List<CambioStato> storico) {
+        if (storico == null || storico.isEmpty()) {
+            return;
+        }
+        output.println("Storico stati:");
+        for (CambioStato cambio : storico) {
+            output.println("  - " + cambio.getStato() + " (" + cambio.getData() + ")");
+        }
     }
 
     private void stampaPreventivo(Preventivo preventivo) {
@@ -185,7 +255,9 @@ final class ConsoleIO {
         }
         output.println("Preventivo [" + preventivo.getStatoPreventivo() + "] - Manodopera: "
                 + formattaImporto(preventivo.getCostoManodopera())
-                + " | Totale: " + formattaImporto(preventivo.calcolaTotale()));
+                + " | Totale: " + formattaImporto(preventivo.calcolaTotale())
+                + (preventivo.getDataInvio() != null ? " | Inviato: " + preventivo.getDataInvio() : "")
+                + (preventivo.getDataDecisione() != null ? " | Decisione: " + preventivo.getDataDecisione() : ""));
         for (VoceRicambio voce : preventivo.getVociRicambio()) {
             Ricambio r = voce.getRicambio();
             output.println("  - " + r.getCodiceRicambio() + " (" + r.getNome() + "): "
@@ -214,6 +286,9 @@ final class ConsoleIO {
     }
 
     private static BigDecimal parseImporto(String testo) {
+        if (!IMPORTO_PATTERN.matcher(testo).matches()) {
+            throw new DatiNonValidiException("Inserire un importo numerico valido (es. 25.00).");
+        }
         try {
             return new BigDecimal(testo.replace(',', '.'));
         } catch (NumberFormatException e) {

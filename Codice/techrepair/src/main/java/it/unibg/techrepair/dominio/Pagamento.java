@@ -44,12 +44,28 @@ public class Pagamento {
      */
     public Pagamento(BigDecimal importo, TipoPagamento tipo, LocalDate data) {
         Objects.requireNonNull(importo, "L'importo del pagamento e' obbligatorio.");
+        Objects.requireNonNull(tipo, "Il tipo di pagamento e' obbligatorio.");
+        Objects.requireNonNull(data, "La data del pagamento e' obbligatoria.");
         if (importo.stripTrailingZeros().scale() > 2) {
             throw new DatiNonValidiException("L'importo del pagamento puo' avere al massimo 2 cifre decimali.");
         }
+        Validatore.validaLimiteImporto(importo, "importo del pagamento");
+        validaCoerenzaSegno(importo, tipo);
         this.importo = importo.setScale(2);
-        this.tipo = Objects.requireNonNull(tipo, "Il tipo di pagamento e' obbligatorio.");
-        this.data = Objects.requireNonNull(data, "La data del pagamento e' obbligatoria.");
+        this.tipo = tipo;
+        this.data = data;
+    }
+
+    private static void validaCoerenzaSegno(BigDecimal importo, TipoPagamento tipo) {
+        if (tipo == TipoPagamento.DIAGNOSI_INIZIALE && importo.signum() <= 0) {
+            throw new DatiNonValidiException("L'importo della diagnosi iniziale deve essere maggiore di 0,00 EUR.");
+        }
+        if (tipo == TipoPagamento.SALDO_FINALE && importo.signum() < 0) {
+            throw new DatiNonValidiException("Il saldo finale non puo' essere negativo.");
+        }
+        if (tipo == TipoPagamento.RIMBORSO && importo.signum() >= 0) {
+            throw new DatiNonValidiException("L'importo del rimborso deve essere negativo.");
+        }
     }
 
     /**

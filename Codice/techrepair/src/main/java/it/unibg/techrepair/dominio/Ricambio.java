@@ -63,8 +63,8 @@ public class Ricambio {
         }
         Validatore.validaPrezzoUnitario(prezzoUnitario);
         Validatore.validaCoerenzaGiacenza(giacenza, reperibilita);
-        this.codiceRicambio = codiceRicambio;
-        this.nome = nome;
+        this.codiceRicambio = codiceRicambio.trim();
+        this.nome = nome.trim();
         this.qualita = qualita;
         this.prezzoUnitario = prezzoUnitario.setScale(2);
         this.giacenza = giacenza;
@@ -107,7 +107,7 @@ public class Ricambio {
      * giacenza + 1; la reperibilita' torna DISPONIBILE.
      */
     public void rilascia() {
-        giacenza = giacenza + 1;
+        giacenza = sommaGiacenza(giacenza, 1);
         aggiornaReperibilita();
     }
 
@@ -117,14 +117,26 @@ public class Ricambio {
      */
     public void rifornisci(Integer quantita) {
         Validatore.validaIncrementoGiacenza(quantita);
-        giacenza = giacenza + quantita;
+        giacenza = sommaGiacenza(giacenza, quantita);
         aggiornaReperibilita();
+    }
+
+    private static int sommaGiacenza(int attuale, int incremento) {
+        try {
+            return Math.addExact(attuale, incremento);
+        } catch (ArithmeticException e) {
+            throw new DatiNonValidiException("La giacenza risultante supera il limite massimo consentito.");
+        }
     }
 
     /**
      * Esito della verifica del Responsabile Magazzino per un ricambio esaurito. Con giacenza > 0 il ricambio resta DISPONIBILE (invariante giacenza-reperibilita'), quindi la chiamata non ha effetto.
+     * Se il ricambio e' gia' FUORI_PRODUZIONE solleva OperazioneNonConsentitaException.
      */
     public void segnaOrdinabile() {
+        if (reperibilita == Reperibilita.FUORI_PRODUZIONE) {
+            throw new OperazioneNonConsentitaException("Il ricambio " + codiceRicambio + " e' gia' segnalato FUORI_PRODUZIONE e non puo' essere confermato ORDINABILE.");
+        }
         if (!isDisponibile()) {
             reperibilita = Reperibilita.ORDINABILE;
         }

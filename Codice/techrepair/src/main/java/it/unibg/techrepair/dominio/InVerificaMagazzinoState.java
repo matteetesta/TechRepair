@@ -31,11 +31,21 @@ class InVerificaMagazzinoState extends StatoSchedaState {
     public void confermaRicambiOrdinabili(SchedaRiparazione scheda) {
         Preventivo preventivo = scheda.getPreventivo();
         if (preventivo != null) {
-            for (Ricambio ricambio : preventivo.getRicambiDaOrdinare()) {
+            Set<Ricambio> daOrdinare = preventivo.getRicambiDaOrdinare();
+            verificaNessunFuoriProduzione(daOrdinare);
+            for (Ricambio ricambio : daOrdinare) {
                 ricambio.segnaOrdinabile();
             }
         }
         scheda.cambiaStato(new InDiagnosiState());
+    }
+
+    private static void verificaNessunFuoriProduzione(Set<Ricambio> daOrdinare) {
+        for (Ricambio ricambio : daOrdinare) {
+            if (ricambio.isFuoriProduzione()) {
+                throw new OperazioneNonConsentitaException("Il ricambio " + ricambio.getCodiceRicambio() + " e' gia' segnalato FUORI_PRODUZIONE e non puo' essere confermato ORDINABILE.");
+            }
+        }
     }
 
     /**
@@ -51,13 +61,24 @@ class InVerificaMagazzinoState extends StatoSchedaState {
         if (!daOrdinare.contains(ricambio)) {
             throw new OperazioneNonConsentitaException("Il ricambio " + ricambio.getCodiceRicambio() + " non e' tra i ricambi DA_ORDINARE della scheda in verifica.");
         }
+        Ricambio voceCorrispondente = trovaCorrispondente(daOrdinare, ricambio);
+        if (ricambio.isDisponibile() || (voceCorrispondente != null && voceCorrispondente.isDisponibile())) {
+            throw new OperazioneNonConsentitaException("Il ricambio " + ricambio.getCodiceRicambio() + " ha giacenza positiva: non puo' essere segnato FUORI_PRODUZIONE.");
+        }
         ricambio.segnaFuoriProduzione();
-        for (Ricambio voce : daOrdinare) {
-            if (voce.equals(ricambio) && voce != ricambio) {
-                voce.segnaFuoriProduzione();
-            }
+        if (voceCorrispondente != null && voceCorrispondente != ricambio) {
+            voceCorrispondente.segnaFuoriProduzione();
         }
         scheda.cambiaStato(new NonRiparabileState());
+    }
+
+    private static Ricambio trovaCorrispondente(Set<Ricambio> daOrdinare, Ricambio target) {
+        for (Ricambio voce : daOrdinare) {
+            if (voce.equals(target)) {
+                return voce;
+            }
+        }
+        return null;
     }
 
     /**

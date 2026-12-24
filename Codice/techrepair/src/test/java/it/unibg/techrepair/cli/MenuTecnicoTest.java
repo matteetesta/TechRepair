@@ -211,10 +211,58 @@ public class MenuTecnicoTest {
         assertTrue(testo.contains("Stato scheda #1: RIPARATA"));
         assertTrue(testo.contains("Consegna completata. Pagamento registrato: SALDO_FINALE di 40,00 EUR."));
         assertTrue(testo.contains("=== Scheda #1 ==="));
+        assertTrue(testo.contains("Storico stati:"));
         assertTrue(testo.contains("Data chiusura:"));
         assertTrue(testo.contains("Pagamenti:"));
         assertTrue(testo.contains("Nessuna scheda trovata."));
         assertTrue(testo.contains("Errore: Valore non valido per stato scheda: STATO_FALSO"));
+    }
+
+    @Test
+    public void dovrebbeConsultareInventarioEAnnullareModificaVuotaOSuEof() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (App.ContestoApplicazione ctx = creaContesto(
+                out,
+                "1",        // Menu Tecnico
+                "4",        // Consultazione schede e inventario
+                "5",        // Consulta inventario ricambi (RF-17)
+                "0",
+                "2",        // Diagnosi e preventivo scheda #1
+                "1",
+                "8",        // Modifica vuota -> annullata senza reinvio
+                "",
+                "",
+                "",
+                "8",        // Modifica interrotta da EOF dopo le aggiunte -> NON eseguita
+                "R2"
+        )) {
+            ctx.getMagazzinoService().inserisciRicambio(
+                    "R1", "Display", QualitaRicambio.ORIGINALE,
+                    new BigDecimal("50.00"), 2, Reperibilita.DISPONIBILE);
+            ctx.getMagazzinoService().inserisciRicambio(
+                    "R2", "Batteria", QualitaRicambio.COMPATIBILE,
+                    new BigDecimal("20.00"), 2, Reperibilita.DISPONIBILE);
+            Cliente c = ctx.getClienteService().registraCliente(
+                    "Elena", "Blu", "BLULNE91A41F205A", "3490001122", "elena@example.it");
+            Dispositivo d = ctx.getClienteService().registraDispositivo(c, "SN-INV-1", "Sony", "Xperia");
+            SchedaRiparazione s = ctx.getSchedaService().apriScheda(d, "Audio assente");
+            ctx.getSchedaService().avviaDiagnosi(s.getIdScheda());
+            ctx.getPreventivoService().aggiungiRicambio(s.getIdScheda(), "R1");
+            ctx.getPreventivoService().inviaPreventivo(s.getIdScheda());
+
+            ctx.getMenuPrincipale().avvia();
+
+            SchedaRiparazione finale = ctx.getSchedaService().cercaPerId(1);
+            assertEquals(1, finale.getPreventivo().getVociRicambio().size());
+            assertEquals(2, ctx.getMagazzinoService().consultaInventario().stream()
+                    .filter(r -> "R2".equals(r.getCodiceRicambio()))
+                    .findFirst().orElseThrow().getGiacenza());
+        }
+
+        String testo = out.toString(StandardCharsets.UTF_8);
+        assertTrue(testo.contains("-- Inventario ricambi --"));
+        assertTrue(testo.contains("R1 | Display | ORIGINALE | 50,00 EUR | Giacenza: 1 | DISPONIBILE"));
+        assertTrue(testo.contains("Nessuna modifica specificata. Operazione annullata."));
     }
 
     @Test

@@ -1,22 +1,27 @@
 package it.unibg.techrepair.servizi;
 
-import it.unibg.techrepair.repository.SchedaRepository;
-import it.unibg.techrepair.dominio.SchedaObserver;
-import it.unibg.techrepair.repository.DispositivoRepository;
 import it.unibg.techrepair.dominio.Cliente;
 import it.unibg.techrepair.dominio.DatiNonValidiException;
-import it.unibg.techrepair.dominio.SchedaRiparazione;
 import it.unibg.techrepair.dominio.Dispositivo;
+import it.unibg.techrepair.dominio.EventoScheda;
 import it.unibg.techrepair.dominio.OperazioneNonConsentitaException;
 import it.unibg.techrepair.dominio.Pagamento;
+import it.unibg.techrepair.dominio.SchedaObserver;
+import it.unibg.techrepair.dominio.SchedaRiparazione;
 import it.unibg.techrepair.dominio.StatoScheda;
 import it.unibg.techrepair.dominio.TipoPagamento;
 import it.unibg.techrepair.dominio.Validatore;
+import it.unibg.techrepair.repository.DispositivoRepository;
+import it.unibg.techrepair.repository.SchedaRepository;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -111,9 +116,7 @@ public class SchedaService {
      * @param idScheda scheda in ACCETTATA da prendere in carico
      */
     public void avviaDiagnosi(Integer idScheda) {
-        SchedaRiparazione scheda = cercaPerId(idScheda);
-        scheda.avviaDiagnosi();
-        salva(scheda);
+        eseguiSuScheda(idScheda, SchedaRiparazione::avviaDiagnosi);
     }
 
     /**
@@ -121,9 +124,7 @@ public class SchedaService {
      * @param diagnosi diagnosi tecnica, non vuota
      */
     public void registraDiagnosi(Integer idScheda, String diagnosi) {
-        SchedaRiparazione scheda = cercaPerId(idScheda);
-        scheda.registraDiagnosi(diagnosi);
-        salva(scheda);
+        eseguiSuScheda(idScheda, scheda -> scheda.registraDiagnosi(diagnosi));
     }
 
     /**
@@ -133,9 +134,7 @@ public class SchedaService {
      * @param idScheda scheda da annullare
      */
     public void registraRinuncia(Integer idScheda) {
-        SchedaRiparazione scheda = cercaPerId(idScheda);
-        scheda.rinuncia();
-        salva(scheda);
+        eseguiSuScheda(idScheda, SchedaRiparazione::rinuncia);
     }
 
     /**
@@ -147,27 +146,26 @@ public class SchedaService {
      */
     public void aggiornaSeriale(Integer idScheda, String nuovoSeriale) {
         SchedaRiparazione scheda = cercaPerId(idScheda);
-        Validatore.validaObbligatorio(nuovoSeriale, "seriale");
+        String serialeNorm = nuovoSeriale == null ? null : nuovoSeriale.trim();
+        Validatore.validaObbligatorio(serialeNorm, "seriale");
         if (scheda.getStatoCorrente() != StatoScheda.IN_RIPARAZIONE) {
             throw new OperazioneNonConsentitaException(scheda.getStatoCorrente(), "aggiornaSeriale");
         }
-        if (Boolean.TRUE.equals(dispositivi.esisteSeriale(nuovoSeriale))) {
-            throw new DatiNonValidiException("Il seriale " + nuovoSeriale + " e' gia' registrato.");
+        if (Boolean.TRUE.equals(dispositivi.esisteSeriale(serialeNorm))) {
+            throw new DatiNonValidiException("Il seriale " + serialeNorm + " e' gia' registrato.");
         }
         Dispositivo dispositivo = scheda.getDispositivo();
         String vecchioSeriale = dispositivo.getSeriale();
-        scheda.aggiornaSeriale(nuovoSeriale);
+        scheda.aggiornaSeriale(serialeNorm);
         dispositivi.salva(dispositivo);
-        LOGGER.info("Scheda {}: seriale aggiornato da {} a {}", idScheda, vecchioSeriale, nuovoSeriale);
+        LOGGER.info("Scheda {}: seriale aggiornato da {} a {}", idScheda, vecchioSeriale, serialeNorm);
     }
 
     /**
      * @param idScheda scheda IN_RIPARAZIONE da portare in RIPARATA (notifica RIPARAZIONE_COMPLETATA)
      */
     public void chiudiRiparazione(Integer idScheda) {
-        SchedaRiparazione scheda = cercaPerId(idScheda);
-        scheda.chiudiRiparazione();
-        salva(scheda);
+        eseguiSuScheda(idScheda, SchedaRiparazione::chiudiRiparazione);
     }
 
     /**
@@ -177,9 +175,7 @@ public class SchedaService {
      * @return il pagamento registrato (SALDO_FINALE o RIMBORSO)
      */
     public Pagamento consegnaDispositivo(Integer idScheda) {
-        SchedaRiparazione scheda = cercaPerId(idScheda);
-        Pagamento pagamento = scheda.consegna();
-        salva(scheda);
+        Pagamento pagamento = eseguiSuSchedaConRisultato(idScheda, SchedaRiparazione::consegna);
         LOGGER.info("Scheda {} chiusa con pagamento {} di {} EUR", idScheda, pagamento.getTipo(), pagamento.getImporto());
         return pagamento;
     }
@@ -191,13 +187,7 @@ public class SchedaService {
      * @throws ElementoNonTrovatoException se la scheda non esiste
      */
     public SchedaRiparazione cercaPerId(Integer idScheda) {
-        if (idScheda == null) {
-            throw new DatiNonValidiException("L'identificativo della scheda e' obbligatorio.");
-        }
-        SchedaRiparazione scheda = schede.trovaPerId(idScheda);
-        if (scheda == null) {
-            throw new ElementoNonTrovatoException("Nessuna scheda trovata con id " + idScheda + ".");
-        }
+        SchedaRiparazione scheda = caricaSenzaOsservatore(idScheda);
         scheda.aggiungiOsservatore(osservatore);
         return scheda;
     }
@@ -207,8 +197,9 @@ public class SchedaService {
      * @return le schede dei dispositivi del cliente, in ordine di identificativo (lista vuota se nessuna)
      */
     public List<SchedaRiparazione> cercaPerCodiceFiscale(String codiceFiscale) {
-        Validatore.validaObbligatorio(codiceFiscale, "codiceFiscale");
-        return agganciaOsservatore(schede.trovaPerCodiceFiscale(codiceFiscale.trim()));
+        String cf = codiceFiscale == null ? null : codiceFiscale.trim();
+        Validatore.validaCodiceFiscale(cf);
+        return agganciaOsservatore(schede.trovaPerCodiceFiscale(cf));
     }
 
     /**
@@ -216,8 +207,9 @@ public class SchedaService {
      * @return le schede del dispositivo, in ordine di identificativo (lista vuota se nessuna)
      */
     public List<SchedaRiparazione> cercaPerSeriale(String seriale) {
-        Validatore.validaObbligatorio(seriale, "seriale");
-        return agganciaOsservatore(schede.trovaPerSeriale(seriale));
+        String serialeNorm = seriale == null ? null : seriale.trim();
+        Validatore.validaObbligatorio(serialeNorm, "seriale");
+        return agganciaOsservatore(schede.trovaPerSeriale(serialeNorm));
     }
 
     /**
@@ -229,6 +221,40 @@ public class SchedaService {
             throw new DatiNonValidiException("Lo stato della scheda e' obbligatorio.");
         }
         return agganciaOsservatore(schede.trovaPerStato(stato));
+    }
+
+    /**
+     * Carica una scheda, applica la transizione di dominio bufferizzando le notifiche, persiste in
+     * transazione e invia le notifiche solo dopo il commit riuscito.
+     */
+    SchedaRiparazione eseguiSuScheda(Integer idScheda, Consumer<SchedaRiparazione> operazione) {
+        return eseguiSuSchedaConRisultato(idScheda, scheda -> {
+            operazione.accept(scheda);
+            return scheda;
+        });
+    }
+
+    <T> T eseguiSuSchedaConRisultato(Integer idScheda, Function<SchedaRiparazione, T> operazione) {
+        SchedaRiparazione scheda = caricaSenzaOsservatore(idScheda);
+        BufferNotificheObserver buffer = new BufferNotificheObserver();
+        scheda.aggiungiOsservatore(buffer);
+        T risultato = operazione.apply(scheda);
+        schede.salva(scheda);
+        scheda.aggiungiOsservatore(osservatore);
+        buffer.rilasciaVerso(osservatore);
+        LOGGER.debug("Scheda {} salvata in stato {}", scheda.getIdScheda(), scheda.getStatoCorrente());
+        return risultato;
+    }
+
+    private SchedaRiparazione caricaSenzaOsservatore(Integer idScheda) {
+        if (idScheda == null) {
+            throw new DatiNonValidiException("L'identificativo della scheda e' obbligatorio.");
+        }
+        SchedaRiparazione scheda = schede.trovaPerId(idScheda);
+        if (scheda == null) {
+            throw new ElementoNonTrovatoException("Nessuna scheda trovata con id " + idScheda + ".");
+        }
+        return scheda;
     }
 
     /**
@@ -252,14 +278,14 @@ public class SchedaService {
     }
 
     /**
-     * Controllo difensivo sul database: un'istanza di dispositivo non aggiornata potrebbe non avere in
-     * memoria la scheda attiva gia' salvata.
+     * Controllo difensivo sul database: verifica eventuali schede attive gia' salvate per lo stesso seriale
+     * anche se l'istanza di dispositivo in memoria non ha ancora l'ID o lo storico aggiornato.
      */
     private boolean haSchedaAttivaSalvata(Dispositivo dispositivo) {
-        if (dispositivo.getIdDispositivo() == null || dispositivo.getSeriale() == null) {
+        if (dispositivo.getSeriale() == null || dispositivo.getSeriale().isBlank()) {
             return false;
         }
-        for (SchedaRiparazione salvata : schede.trovaPerSeriale(dispositivo.getSeriale())) {
+        for (SchedaRiparazione salvata : schede.trovaPerSeriale(dispositivo.getSeriale().trim())) {
             if (Boolean.TRUE.equals(salvata.isAttiva())) {
                 return true;
             }
@@ -268,7 +294,26 @@ public class SchedaService {
     }
 
     private static String formattaImporto(BigDecimal importo) {
-        return importo.setScale(2).toPlainString().replace('.', ',');
+        return importo.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',');
+    }
+
+    private static final class BufferNotificheObserver implements SchedaObserver {
+
+        private final List<NotificaPendente> pendenti = new ArrayList<>();
+
+        @Override
+        public void aggiorna(SchedaRiparazione scheda, EventoScheda evento) {
+            pendenti.add(new NotificaPendente(scheda, evento));
+        }
+
+        void rilasciaVerso(SchedaObserver destinatario) {
+            for (NotificaPendente notifica : pendenti) {
+                destinatario.aggiorna(notifica.scheda, notifica.evento);
+            }
+        }
+
+        private record NotificaPendente(SchedaRiparazione scheda, EventoScheda evento) {
+        }
     }
 
 }

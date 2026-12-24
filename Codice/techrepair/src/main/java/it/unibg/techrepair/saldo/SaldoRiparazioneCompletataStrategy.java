@@ -22,6 +22,9 @@ public class SaldoRiparazioneCompletataStrategy implements CalcoloSaldoStrategy 
     @Override
     public BigDecimal calcolaSaldo(BigDecimal totalePreventivo) {
         Objects.requireNonNull(totalePreventivo, "Il totale del preventivo e' obbligatorio.");
+        if (totalePreventivo.signum() < 0) {
+            throw new IllegalArgumentException("Il totale del preventivo non puo' essere negativo.");
+        }
         return totalePreventivo.subtract(COSTO_DIAGNOSI).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
     }
 

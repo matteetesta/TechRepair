@@ -81,7 +81,7 @@ public class NotificaClienteObserver implements SchedaObserver {
     private static String destinatario(SchedaRiparazione scheda) {
         Dispositivo dispositivo = scheda.getDispositivo();
         Cliente cliente = dispositivo == null ? null : dispositivo.getProprietario();
-        if (cliente == null || cliente.getNome() == null) {
+        if (cliente == null || cliente.getNome() == null || cliente.getCognome() == null) {
             return "cliente";
         }
         return cliente.getNome() + " " + cliente.getCognome();
@@ -97,9 +97,9 @@ public class NotificaClienteObserver implements SchedaObserver {
             testo.append(" n. ").append(scheda.getIdScheda());
         }
         Dispositivo dispositivo = scheda.getDispositivo();
-        if (dispositivo != null) {
+        if (dispositivo != null && dispositivo.getMarca() != null && dispositivo.getModello() != null) {
             testo.append(" (").append(dispositivo.getMarca()).append(' ').append(dispositivo.getModello())
-                    .append(", S/N ").append(dispositivo.getSeriale()).append(')');
+                    .append(", S/N ").append(dispositivo.getSeriale() != null ? dispositivo.getSeriale() : "N/D").append(')');
         }
         return testo.toString();
     }

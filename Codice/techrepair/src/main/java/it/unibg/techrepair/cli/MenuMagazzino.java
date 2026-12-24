@@ -9,6 +9,7 @@ import it.unibg.techrepair.dominio.Ricambio;
 import it.unibg.techrepair.dominio.SchedaRiparazione;
 import it.unibg.techrepair.servizi.ElementoNonTrovatoException;
 import it.unibg.techrepair.servizi.MagazzinoService;
+import it.unibg.techrepair.servizi.SchedaService;
 
 import java.io.PrintStream;
 import java.math.BigDecimal;
@@ -19,23 +20,31 @@ import java.util.Objects;
 import java.util.Scanner;
 import java.util.Set;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 /**
  * Menu a riga di comando dedicato al Responsabile Magazzino (RI-01, DA-04).
- * Collega a {@link MagazzinoService} la verifica di reperibilita', la gestione
- * degli ordini di acquisto, il catalogo e la consultazione inventario.
+ * Collega a {@link MagazzinoService} e {@link SchedaService} la verifica di reperibilita',
+ * la gestione degli ordini di acquisto, il catalogo e la consultazione di inventario e schede.
  */
 class MenuMagazzino {
 
+    private static final Logger LOGGER = LogManager.getLogger(MenuMagazzino.class);
+
     private final ConsoleIO io;
     private final MagazzinoService magazzinoService;
+    private final SchedaService schedaService;
     private final Map<String, Runnable> azioniPrincipali;
 
     MenuMagazzino(
             Scanner input,
             PrintStream output,
-            MagazzinoService magazzinoService) {
+            MagazzinoService magazzinoService,
+            SchedaService schedaService) {
         this.io = new ConsoleIO(input, output);
         this.magazzinoService = Objects.requireNonNull(magazzinoService, "MagazzinoService obbligatorio");
+        this.schedaService = Objects.requireNonNull(schedaService, "SchedaService obbligatorio");
         this.azioniPrincipali = creaAzioniPrincipali();
     }
 
@@ -46,7 +55,7 @@ class MenuMagazzino {
             if (scelta == null || "0".equals(scelta)) {
                 return;
             }
-            eseguiAzione(azioniPrincipali.get(scelta), "Scelta non valida. Inserire un numero tra 0 e 4.");
+            eseguiAzione(azioniPrincipali.get(scelta), "Scelta non valida. Inserire un numero tra 0 e 5.");
         }
     }
 
@@ -56,6 +65,7 @@ class MenuMagazzino {
         azioni.put("2", this::eseguiGestioneOrdini);
         azioni.put("3", this::eseguiGestioneCatalogo);
         azioni.put("4", this::eseguiConsultazioneInventario);
+        azioni.put("5", this::eseguiConsultazioneSchede);
         return azioni;
     }
 
@@ -67,6 +77,7 @@ class MenuMagazzino {
         out.println("2. Gestione ordini di acquisto");
         out.println("3. Gestione catalogo ricambi");
         out.println("4. Consultazione inventario");
+        out.println("5. Consultazione schede");
         out.println("0. Torna al menu principale");
     }
 
@@ -79,6 +90,9 @@ class MenuMagazzino {
             azione.run();
         } catch (DatiNonValidiException | OperazioneNonConsentitaException | ElementoNonTrovatoException e) {
             io.output().println("Errore: " + e.getMessage());
+        } catch (RuntimeException e) {
+            LOGGER.error("Errore imprevisto durante l'esecuzione del comando magazzino", e);
+            io.output().println("Errore di sistema: " + e.getMessage());
         }
     }
 
@@ -97,6 +111,14 @@ class MenuMagazzino {
         if (idScheda == null || idScheda == 0) {
             return;
         }
+        if (!contieneScheda(inVerifica, idScheda)) {
+            io.output().println("Errore: La scheda #" + idScheda + " non e' tra quelle in attesa di verifica magazzino.");
+            return;
+        }
+        applicaEsitoVerifica(idScheda);
+    }
+
+    private void applicaEsitoVerifica(Integer idScheda) {
         io.output().println("1. Conferma tutti i ricambi come ORDINABILE");
         io.output().println("2. Segnala un ricambio come FUORI_PRODUZIONE");
         io.output().println("0. Annulla");
@@ -113,6 +135,15 @@ class MenuMagazzino {
         } else if (scelta != null && !"0".equals(scelta)) {
             io.output().println("Scelta non valida.");
         }
+    }
+
+    private static boolean contieneScheda(List<SchedaRiparazione> schede, Integer idScheda) {
+        for (SchedaRiparazione scheda : schede) {
+            if (idScheda.equals(scheda.getIdScheda())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void stampaSchedaConRicambiDaOrdinare(SchedaRiparazione scheda) {
@@ -217,14 +248,29 @@ class MenuMagazzino {
 
     private void inserisciRicambio() {
         String codice = io.leggiRiga("Codice ricambio: ");
+        if (codice == null) {
+            return;
+        }
         String nome = io.leggiRiga("Nome ricambio: ");
+        if (nome == null) {
+            return;
+        }
         io.output().println("Qualita' disponibili:");
         QualitaRicambio qualita = io.leggiEnum("Qualita' (numero o nome): ", QualitaRicambio.values(), "qualita' ricambio");
+        if (qualita == null) {
+            return;
+        }
         BigDecimal prezzo = io.leggiImporto("Prezzo unitario (EUR): ");
+        if (prezzo == null) {
+            return;
+        }
         Integer giacenza = io.leggiIntero("Giacenza iniziale: ");
+        if (giacenza == null) {
+            return;
+        }
         io.output().println("Reperibilita' disponibili:");
         Reperibilita reperibilita = io.leggiEnum("Reperibilita' (numero o nome): ", Reperibilita.values(), "reperibilita'");
-        if (codice == null || nome == null || qualita == null || prezzo == null || giacenza == null || reperibilita == null) {
+        if (reperibilita == null) {
             return;
         }
         Ricambio inserito = magazzinoService.inserisciRicambio(codice, nome, qualita, prezzo, giacenza, reperibilita);
@@ -234,8 +280,11 @@ class MenuMagazzino {
 
     private void rifornisciRicambio() {
         String codice = io.leggiRiga("Codice ricambio da rifornire: ");
+        if (codice == null) {
+            return;
+        }
         Integer quantita = io.leggiIntero("Quantita' da aggiungere: ");
-        if (codice == null || quantita == null) {
+        if (quantita == null) {
             return;
         }
         magazzinoService.rifornisciRicambio(codice, quantita);
@@ -243,15 +292,38 @@ class MenuMagazzino {
     }
 
     private void eseguiConsultazioneInventario() {
-        io.output().println();
-        io.output().println("-- Inventario ricambi --");
-        List<Ricambio> inventario = magazzinoService.consultaInventario();
-        if (inventario.isEmpty()) {
-            io.output().println("Inventario vuoto.");
-            return;
+        io.stampaInventario(magazzinoService.consultaInventario());
+    }
+
+    private void eseguiConsultazioneSchede() {
+        Map<String, Runnable> azioni = creaAzioniConsultazioneSchede();
+        while (true) {
+            stampaMenuConsultazioneSchede();
+            String scelta = io.leggiRiga("Seleziona un criterio: ");
+            if (scelta == null || "0".equals(scelta)) {
+                return;
+            }
+            eseguiAzione(azioni.get(scelta), "Scelta non valida. Inserire un numero tra 0 e 4.");
         }
-        for (Ricambio ricambio : inventario) {
-            io.stampaRicambio(ricambio);
-        }
+    }
+
+    private Map<String, Runnable> creaAzioniConsultazioneSchede() {
+        Map<String, Runnable> azioni = new LinkedHashMap<>();
+        azioni.put("1", () -> io.cercaSchedaPerId(schedaService));
+        azioni.put("2", () -> io.cercaSchedePerCodiceFiscale(schedaService));
+        azioni.put("3", () -> io.cercaSchedePerSeriale(schedaService));
+        azioni.put("4", () -> io.cercaSchedePerStato(schedaService));
+        return azioni;
+    }
+
+    private void stampaMenuConsultazioneSchede() {
+        PrintStream out = io.output();
+        out.println();
+        out.println("-- Consultazione schede --");
+        out.println("1. Cerca per ID scheda");
+        out.println("2. Cerca per codice fiscale cliente");
+        out.println("3. Cerca per seriale dispositivo");
+        out.println("4. Cerca per stato");
+        out.println("0. Torna al menu magazzino");
     }
 }

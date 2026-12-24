@@ -67,8 +67,9 @@ final class JdbcHelper {
      */
     static void insertRicambioIfAbsent(Connection conn, Ricambio ricambio) throws SQLException {
         String sql = """
-                INSERT OR IGNORE INTO ricambio (codice_ricambio, nome, qualita, prezzo_centesimi, giacenza, reperibilita)
+                INSERT INTO ricambio (codice_ricambio, nome, qualita, prezzo_centesimi, giacenza, reperibilita)
                 VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(codice_ricambio) DO NOTHING
                 """;
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, ricambio.getCodiceRicambio());
@@ -167,7 +168,14 @@ final class JdbcHelper {
             List<Runnable> postCommitActions) throws SQLException {
         Cliente proprietario = dispositivo.getProprietario();
         int idCliente = assicuraClientePersistito(conn, proprietario, postCommitActions);
+        return saveOrUpdateDispositivoConCliente(conn, dispositivo, idCliente, postCommitActions);
+    }
 
+    private static int saveOrUpdateDispositivoConCliente(
+            Connection conn,
+            Dispositivo dispositivo,
+            int idCliente,
+            List<Runnable> postCommitActions) throws SQLException {
         if (dispositivo.getIdDispositivo() == null) {
             String ins = "INSERT INTO dispositivo (seriale, marca, modello, id_cliente) VALUES (?, ?, ?, ?)";
             try (PreparedStatement ps = conn.prepareStatement(ins, Statement.RETURN_GENERATED_KEYS)) {
@@ -227,7 +235,7 @@ final class JdbcHelper {
                 }
             }
         }
-        return saveOrUpdateDispositivo(conn, dispositivo, postCommitActions);
+        return saveOrUpdateDispositivoConCliente(conn, dispositivo, idCliente, postCommitActions);
     }
 
     static int lastGeneratedId(PreparedStatement ps) throws SQLException {

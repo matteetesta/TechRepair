@@ -42,7 +42,7 @@ public class SqliteRicambioRepository implements RicambioRepository {
                 + "FROM ricambio WHERE codice_ricambio = ?";
         return dbManager.eseguiInLettura("Errore durante la ricerca del ricambio per codice", conn -> {
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, codiceRicambio);
+                ps.setString(1, codiceRicambio.trim());
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         return JdbcHelper.mapRicambio(rs);
