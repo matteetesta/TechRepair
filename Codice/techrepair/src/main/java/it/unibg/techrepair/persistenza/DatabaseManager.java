@@ -57,42 +57,52 @@ public final class DatabaseManager implements AutoCloseable {
      * @param relativePathOrMemory percorso relativo del file SQLite oppure {@code :memory:}
      */
     public DatabaseManager(String relativePathOrMemory) {
-        Objects.requireNonNull(relativePathOrMemory, "Percorso database obbligatorio");
-        if (relativePathOrMemory.isBlank() || !relativePathOrMemory.equals(relativePathOrMemory.trim())) {
-            throw new IllegalArgumentException("Il percorso del database non puo' essere vuoto o avere spazi esterni");
-        }
+        validaPercorsoNonVuoto(relativePathOrMemory);
         if (":memory:".equals(relativePathOrMemory)) {
             this.jdbcUrl = "jdbc:sqlite::memory:";
             this.inMemory = true;
         } else {
-            if (relativePathOrMemory.startsWith("/")
-                    || relativePathOrMemory.startsWith("\\")
-                    || relativePathOrMemory.matches("^[A-Za-z]:.*")) {
-                throw new IllegalArgumentException(
-                        "Il percorso del database deve essere relativo: " + relativePathOrMemory);
-            }
-            Path path = Paths.get(relativePathOrMemory);
-            Path normalized = path.normalize();
-            if (path.isAbsolute()
-                    || path.getRoot() != null
-                    || normalized.startsWith("..")
-                    || normalized.toString().isEmpty()) {
-                throw new IllegalArgumentException(
-                        "Il percorso del database deve essere relativo e interno alla directory di lavoro: "
-                                + relativePathOrMemory);
-            }
-            Path parent = path.getParent();
-            if (parent != null) {
-                try {
-                    Files.createDirectories(parent);
-                } catch (IOException e) {
-                    throw new PersistenzaException("Impossibile creare la cartella del database: " + parent, e);
-                }
-            }
+            Path path = validaEPuliziaPercorsoRelativo(relativePathOrMemory);
+            creaCartellaPadre(path.getParent());
             this.jdbcUrl = "jdbc:sqlite:" + path.toString().replace('\\', '/');
             this.inMemory = false;
         }
         inizializzaConnessioneESchema();
+    }
+
+    private static void validaPercorsoNonVuoto(String percorso) {
+        Objects.requireNonNull(percorso, "Percorso database obbligatorio");
+        if (percorso.isBlank() || !percorso.equals(percorso.trim())) {
+            throw new IllegalArgumentException("Il percorso del database non puo' essere vuoto o avere spazi esterni");
+        }
+    }
+
+    private static Path validaEPuliziaPercorsoRelativo(String percorso) {
+        if (haPrefissoAssoluto(percorso)) {
+            throw new IllegalArgumentException("Il percorso del database deve essere relativo: " + percorso);
+        }
+        Path path = Paths.get(percorso);
+        Path normalized = path.normalize();
+        if (path.isAbsolute() || path.getRoot() != null || normalized.startsWith("..") || normalized.toString().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Il percorso del database deve essere relativo e interno alla directory di lavoro: " + percorso);
+        }
+        return path;
+    }
+
+    private static boolean haPrefissoAssoluto(String percorso) {
+        return percorso.startsWith("/") || percorso.startsWith("\\") || percorso.matches("^[A-Za-z]:.*");
+    }
+
+    private static void creaCartellaPadre(Path parent) {
+        if (parent == null) {
+            return;
+        }
+        try {
+            Files.createDirectories(parent);
+        } catch (IOException e) {
+            throw new PersistenzaException("Impossibile creare la cartella del database: " + parent, e);
+        }
     }
 
     /**
@@ -125,15 +135,8 @@ public final class DatabaseManager implements AutoCloseable {
     synchronized void eseguiInTransazione(String contestoErrore, SqlTransactionWork work) {
         try {
             Connection conn = openOrReuseConnection();
-            boolean prevAutoCommit = conn.getAutoCommit();
-            boolean ownTransaction = prevAutoCommit;
-            if (ownTransaction) {
-                conn.setAutoCommit(false);
-                activePostCommitActions = new ArrayList<>();
-            }
-            List<Runnable> targetActions = activePostCommitActions != null
-                    ? activePostCommitActions
-                    : new ArrayList<>();
+            boolean ownTransaction = conn.getAutoCommit();
+            List<Runnable> targetActions = iniziaTransazione(conn, ownTransaction);
             Throwable primaryFailure = null;
             try {
                 work.execute(conn, targetActions);
@@ -142,39 +145,63 @@ public final class DatabaseManager implements AutoCloseable {
                 }
             } catch (SQLException | RuntimeException | Error e) {
                 primaryFailure = e;
-                if (ownTransaction) {
-                    activePostCommitActions = null;
-                    try {
-                        conn.rollback();
-                    } catch (SQLException rollbackEx) {
-                        e.addSuppressed(rollbackEx);
-                    }
-                }
+                gestisciFallimentoTransazione(conn, ownTransaction, e);
                 throw e;
             } finally {
-                if (ownTransaction) {
-                    try {
-                        conn.setAutoCommit(true);
-                    } catch (SQLException autoCommitEx) {
-                        if (primaryFailure != null) {
-                            primaryFailure.addSuppressed(autoCommitEx);
-                        } else {
-                            throw autoCommitEx;
-                        }
-                    }
-                }
+                ripristinaAutoCommit(conn, ownTransaction, primaryFailure);
             }
             if (ownTransaction) {
-                List<Runnable> toRun = activePostCommitActions;
-                activePostCommitActions = null;
-                if (toRun != null) {
-                    for (Runnable action : toRun) {
-                        action.run();
-                    }
-                }
+                eseguiAzioniPostCommit();
             }
         } catch (SQLException e) {
             throw new PersistenzaException(contestoErrore, e);
+        }
+    }
+
+    private List<Runnable> iniziaTransazione(Connection conn, boolean ownTransaction) throws SQLException {
+        if (ownTransaction) {
+            conn.setAutoCommit(false);
+            activePostCommitActions = new ArrayList<>();
+        }
+        return activePostCommitActions != null ? activePostCommitActions : new ArrayList<>();
+    }
+
+    private void gestisciFallimentoTransazione(Connection conn, boolean ownTransaction, Throwable errore) {
+        if (!ownTransaction) {
+            return;
+        }
+        activePostCommitActions = null;
+        try {
+            conn.rollback();
+        } catch (SQLException rollbackEx) {
+            errore.addSuppressed(rollbackEx);
+        }
+    }
+
+    private static void ripristinaAutoCommit(Connection conn, boolean ownTransaction, Throwable primaryFailure)
+            throws SQLException {
+        if (!ownTransaction) {
+            return;
+        }
+        try {
+            conn.setAutoCommit(true);
+        } catch (SQLException autoCommitEx) {
+            if (primaryFailure != null) {
+                primaryFailure.addSuppressed(autoCommitEx);
+            } else {
+                throw autoCommitEx;
+            }
+        }
+    }
+
+    private void eseguiAzioniPostCommit() {
+        List<Runnable> toRun = activePostCommitActions;
+        activePostCommitActions = null;
+        if (toRun == null) {
+            return;
+        }
+        for (Runnable action : toRun) {
+            action.run();
         }
     }
 

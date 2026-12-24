@@ -33,26 +33,9 @@ public class SchedaService {
 
     private static final Logger LOGGER = LogManager.getLogger(SchedaService.class);
 
-    /**
-     * Default constructor
-     */
-    public SchedaService() {
-    }
-
-    /**
-     *
-     */
-    private SchedaRepository schede;
-
-    /**
-     *
-     */
-    private SchedaObserver osservatore;
-
-    /**
-     *
-     */
-    private DispositivoRepository dispositivi;
+    private final SchedaRepository schede;
+    private final SchedaObserver osservatore;
+    private final DispositivoRepository dispositivi;
 
 
 

@@ -21,21 +21,8 @@ public class ClienteService {
 
     private static final Logger LOGGER = LogManager.getLogger(ClienteService.class);
 
-    /**
-     * Default constructor
-     */
-    public ClienteService() {
-    }
-
-    /**
-     *
-     */
-    private ClienteRepository clienti;
-
-    /**
-     *
-     */
-    private DispositivoRepository dispositivi;
+    private final ClienteRepository clienti;
+    private final DispositivoRepository dispositivi;
 
     /**
      * @param clienti repository dei clienti

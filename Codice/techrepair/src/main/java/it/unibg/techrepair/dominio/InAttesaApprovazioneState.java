@@ -78,11 +78,23 @@ class InAttesaApprovazioneState extends StatoSchedaState {
         if (costoManodopera != null) {
             Validatore.validaCostoManodopera(costoManodopera);
         }
+        validaRimozioni(preventivo, daRimuovere);
+        boolean fuoriProduzione = validaAggiunteEVerificaFuoriProduzione(preventivo, daAggiungere, daRimuovere);
+        if (!fuoriProduzione) {
+            validaPreventivoNonVuoto(preventivo, daAggiungere, daRimuovere, costoManodopera);
+        }
+        return fuoriProduzione;
+    }
+
+    private static void validaRimozioni(Preventivo preventivo, Set<Ricambio> daRimuovere) {
         for (Ricambio ricambio : daRimuovere) {
             if (!preventivo.contiene(ricambio)) {
                 throw new DatiNonValidiException("Il ricambio " + ricambio.getCodiceRicambio() + " non e' presente nel preventivo.");
             }
         }
+    }
+
+    private static boolean validaAggiunteEVerificaFuoriProduzione(Preventivo preventivo, Set<Ricambio> daAggiungere, Set<Ricambio> daRimuovere) {
         boolean fuoriProduzione = false;
         for (Ricambio ricambio : daAggiungere) {
             if (preventivo.contiene(ricambio) && !daRimuovere.contains(ricambio)) {
@@ -90,14 +102,15 @@ class InAttesaApprovazioneState extends StatoSchedaState {
             }
             fuoriProduzione = fuoriProduzione || ricambio.isFuoriProduzione();
         }
-        if (!fuoriProduzione) {
-            int vociFinali = preventivo.getVociRicambio().size() - daRimuovere.size() + daAggiungere.size();
-            BigDecimal costoFinale = costoManodopera != null ? costoManodopera : preventivo.getCostoManodopera();
-            if (vociFinali == 0 && costoFinale.signum() <= 0) {
-                throw new DatiNonValidiException("Un preventivo senza ricambi deve avere un costo di manodopera maggiore di 0,00 EUR.");
-            }
-        }
         return fuoriProduzione;
+    }
+
+    private static void validaPreventivoNonVuoto(Preventivo preventivo, Set<Ricambio> daAggiungere, Set<Ricambio> daRimuovere, BigDecimal costoManodopera) {
+        int vociFinali = preventivo.getVociRicambio().size() - daRimuovere.size() + daAggiungere.size();
+        BigDecimal costoFinale = costoManodopera != null ? costoManodopera : preventivo.getCostoManodopera();
+        if (vociFinali == 0 && costoFinale.signum() <= 0) {
+            throw new DatiNonValidiException("Un preventivo senza ricambi deve avere un costo di manodopera maggiore di 0,00 EUR.");
+        }
     }
 
     /**

@@ -463,70 +463,99 @@ public class SqliteSchedaRepository implements SchedaRepository {
             OrdineAcquisto ordineAcquisto) throws SQLException {
         boolean giaRilasciataSuDb = contieneStatoRilascioGlobale(storicoPrecedente);
         boolean rilasciataInMemoria = contieneStatoRilascioGlobaleDaCambi(storicoAttuale);
-        boolean nuovoIngressoInRilascioGlobale = rilasciataInMemoria && !giaRilasciataSuDb;
+        Set<String> codiciDaOrdineRicevuto = estraiCodiciDaOrdineRicevuto(ordineAcquisto);
+        Set<String> ricambiGiaPresentiSuDb = assicuraRicambiSuDb(conn, preventivo);
 
-        Set<String> codiciDaOrdineRicevuto = new LinkedHashSet<>();
-        if (ordineAcquisto != null && Boolean.TRUE.equals(ordineAcquisto.isRicevuto())) {
-            for (Ricambio r : ordineAcquisto.getRicambiOrdinati()) {
-                codiciDaOrdineRicevuto.add(r.getCodiceRicambio());
-            }
-        }
-
-        Set<String> ricambiGiaPresentiSuDb = new LinkedHashSet<>();
-        for (VoceRicambio voce : preventivo.getVociRicambio()) {
-            Ricambio r = voce.getRicambio();
-            if (esisteRicambio(conn, r.getCodiceRicambio())) {
-                ricambiGiaPresentiSuDb.add(r.getCodiceRicambio());
-            } else {
-                JdbcHelper.insertRicambioIfAbsent(conn, r);
-            }
-        }
-
-        if (nuovoIngressoInRilascioGlobale) {
+        if (rilasciataInMemoria && !giaRilasciataSuDb) {
             Set<String> daRilasciare = estraiCodiciImpegnati(vociPrecedenti);
             if (!daRilasciare.isEmpty()) {
                 rilasciaRicambi(conn, daRilasciare);
             }
         } else if (!giaRilasciataSuDb) {
-            Set<String> codiciAttuali = new LinkedHashSet<>();
-            for (VoceRicambio voce : preventivo.getVociRicambio()) {
-                String codice = voce.getRicambio().getCodiceRicambio();
-                codiciAttuali.add(codice);
-                // Nuova voce IMPEGNATO da giacenza libera (non gia' salvata su DB e non arrivata da ordine ricevuto)
-                if (voce.isImpegnato()
-                        && !vociPrecedenti.containsKey(codice)
-                        && !codiciDaOrdineRicevuto.contains(codice)
-                        && ricambiGiaPresentiSuDb.contains(codice)) {
-                    impegnaRicambioAtomico(conn, codice);
-                }
-            }
-
-            Set<String> rimossi = new LinkedHashSet<>();
-            for (String vecchioImpegnato : estraiCodiciImpegnati(vociPrecedenti)) {
-                if (!codiciAttuali.contains(vecchioImpegnato)) {
-                    rimossi.add(vecchioImpegnato);
-                }
-            }
-            if (!rimossi.isEmpty()) {
-                rilasciaRicambi(conn, rimossi);
-            }
+            applicaImpegniERilasci(conn, preventivo, vociPrecedenti, codiciDaOrdineRicevuto, ricambiGiaPresentiSuDb);
         }
 
         // Aggiorna reperibilita' (ORDINABILE / FUORI_PRODUZIONE) solo in uscita da IN_VERIFICA_MAGAZZINO
         // e solo sulle voci DA_ORDINARE con giacenza = 0, evitando sovrascritture stantie su salvataggi successivi
         if (haUscitaDaVerificaMagazzino(storicoPrecedente, storicoAttuale)) {
-            String updRep = "UPDATE ricambio SET reperibilita = ? WHERE codice_ricambio = ? AND giacenza = 0";
-            try (PreparedStatement ps = conn.prepareStatement(updRep)) {
-                for (VoceRicambio voce : preventivo.getVociRicambio()) {
-                    if (voce.getStato() != StatoVoce.DA_ORDINARE) {
-                        continue;
-                    }
-                    Reperibilita rep = voce.getRicambio().getReperibilita();
-                    if (rep == Reperibilita.ORDINABILE || rep == Reperibilita.FUORI_PRODUZIONE) {
-                        ps.setString(1, rep.name());
-                        ps.setString(2, voce.getRicambio().getCodiceRicambio());
-                        ps.executeUpdate();
-                    }
+            aggiornaReperibilitaDopoVerifica(conn, preventivo);
+        }
+    }
+
+    private static Set<String> estraiCodiciDaOrdineRicevuto(OrdineAcquisto ordineAcquisto) {
+        Set<String> codici = new LinkedHashSet<>();
+        if (ordineAcquisto != null && Boolean.TRUE.equals(ordineAcquisto.isRicevuto())) {
+            for (Ricambio r : ordineAcquisto.getRicambiOrdinati()) {
+                codici.add(r.getCodiceRicambio());
+            }
+        }
+        return codici;
+    }
+
+    private static Set<String> assicuraRicambiSuDb(Connection conn, Preventivo preventivo) throws SQLException {
+        Set<String> presenti = new LinkedHashSet<>();
+        for (VoceRicambio voce : preventivo.getVociRicambio()) {
+            Ricambio r = voce.getRicambio();
+            if (esisteRicambio(conn, r.getCodiceRicambio())) {
+                presenti.add(r.getCodiceRicambio());
+            } else {
+                JdbcHelper.insertRicambioIfAbsent(conn, r);
+            }
+        }
+        return presenti;
+    }
+
+    private static void applicaImpegniERilasci(
+            Connection conn,
+            Preventivo preventivo,
+            Map<String, StatoVoce> vociPrecedenti,
+            Set<String> codiciDaOrdineRicevuto,
+            Set<String> ricambiGiaPresentiSuDb) throws SQLException {
+        Set<String> codiciAttuali = new LinkedHashSet<>();
+        for (VoceRicambio voce : preventivo.getVociRicambio()) {
+            String codice = voce.getRicambio().getCodiceRicambio();
+            codiciAttuali.add(codice);
+            // Nuova voce IMPEGNATO da giacenza libera (non gia' salvata su DB e non arrivata da ordine ricevuto)
+            if (isNuovoImpegnoDaGiacenza(voce, codice, vociPrecedenti, codiciDaOrdineRicevuto, ricambiGiaPresentiSuDb)) {
+                impegnaRicambioAtomico(conn, codice);
+            }
+        }
+
+        Set<String> rimossi = new LinkedHashSet<>();
+        for (String vecchioImpegnato : estraiCodiciImpegnati(vociPrecedenti)) {
+            if (!codiciAttuali.contains(vecchioImpegnato)) {
+                rimossi.add(vecchioImpegnato);
+            }
+        }
+        if (!rimossi.isEmpty()) {
+            rilasciaRicambi(conn, rimossi);
+        }
+    }
+
+    private static boolean isNuovoImpegnoDaGiacenza(
+            VoceRicambio voce,
+            String codice,
+            Map<String, StatoVoce> vociPrecedenti,
+            Set<String> codiciDaOrdineRicevuto,
+            Set<String> ricambiGiaPresentiSuDb) {
+        return voce.isImpegnato()
+                && !vociPrecedenti.containsKey(codice)
+                && !codiciDaOrdineRicevuto.contains(codice)
+                && ricambiGiaPresentiSuDb.contains(codice);
+    }
+
+    private static void aggiornaReperibilitaDopoVerifica(Connection conn, Preventivo preventivo) throws SQLException {
+        String updRep = "UPDATE ricambio SET reperibilita = ? WHERE codice_ricambio = ? AND giacenza = 0";
+        try (PreparedStatement ps = conn.prepareStatement(updRep)) {
+            for (VoceRicambio voce : preventivo.getVociRicambio()) {
+                if (voce.getStato() != StatoVoce.DA_ORDINARE) {
+                    continue;
+                }
+                Reperibilita rep = voce.getRicambio().getReperibilita();
+                if (rep == Reperibilita.ORDINABILE || rep == Reperibilita.FUORI_PRODUZIONE) {
+                    ps.setString(1, rep.name());
+                    ps.setString(2, voce.getRicambio().getCodiceRicambio());
+                    ps.executeUpdate();
                 }
             }
         }

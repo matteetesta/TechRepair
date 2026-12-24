@@ -25,21 +25,8 @@ public class PreventivoService {
 
     private static final Logger LOGGER = LogManager.getLogger(PreventivoService.class);
 
-    /**
-     * Default constructor
-     */
-    public PreventivoService() {
-    }
-
-    /**
-     *
-     */
-    private SchedaService schedaService;
-
-    /**
-     *
-     */
-    private RicambioRepository ricambi;
+    private final SchedaService schedaService;
+    private final RicambioRepository ricambi;
 
     /**
      * @param schedaService servizio delle schede (caricamento e salvataggio transazionale)

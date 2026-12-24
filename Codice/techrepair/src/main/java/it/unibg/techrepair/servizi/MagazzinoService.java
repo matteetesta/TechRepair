@@ -33,26 +33,9 @@ public class MagazzinoService {
 
     private static final Logger LOGGER = LogManager.getLogger(MagazzinoService.class);
 
-    /**
-     * Default constructor
-     */
-    public MagazzinoService() {
-    }
-
-    /**
-     *
-     */
-    private RicambioRepository ricambi;
-
-    /**
-     *
-     */
-    private OrdineRepository ordini;
-
-    /**
-     *
-     */
-    private SchedaService schedaService;
+    private final RicambioRepository ricambi;
+    private final OrdineRepository ordini;
+    private final SchedaService schedaService;
 
     /**
      * @param ricambi repository del catalogo ricambi
