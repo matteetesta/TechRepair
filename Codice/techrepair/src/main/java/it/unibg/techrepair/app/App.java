@@ -36,6 +36,34 @@ public class App {
 
     public static void main(String[] args) {
         LOGGER.info("Avvio applicazione Tech Repair");
+        try (ContestoApplicazione contesto = creaApplicazione()) {
+            contesto.getMenuPrincipale().avvia();
+        }
+    }
+
+    /**
+     * Assembla l'intera applicazione su database SQLite relativo predefinito e console standard.
+     *
+     * @return contesto applicativo chiudibile con risorse SQLite e componenti cablati
+     */
+    public static ContestoApplicazione creaApplicazione() {
+        return creaApplicazione(DEFAULT_DB_PATH);
+    }
+
+    /**
+     * Assembla l'intera applicazione su un percorso SQLite indicato e console standard.
+     *
+     * @param dbPath percorso relativo del file SQLite oppure {@code :memory:}
+     * @return contesto applicativo chiudibile con risorse SQLite e componenti cablati
+     */
+    public static ContestoApplicazione creaApplicazione(String dbPath) {
+        DatabaseManager dbManager = new DatabaseManager(dbPath);
+        try {
+            return assemblaContesto(dbManager, null, null);
+        } catch (RuntimeException e) {
+            dbManager.close();
+            throw e;
+        }
     }
 
     /**
@@ -63,38 +91,38 @@ public class App {
 
         DatabaseManager dbManager = new DatabaseManager(dbPath);
         try {
-            ClienteRepository clienteRepo = new SqliteClienteRepository(dbManager);
-            DispositivoRepository dispositivoRepo = new SqliteDispositivoRepository(dbManager);
-            RicambioRepository ricambioRepo = new SqliteRicambioRepository(dbManager);
-            OrdineRepository ordineRepo = new SqliteOrdineRepository(dbManager);
-            SchedaRepository schedaRepo = new SqliteSchedaRepository(dbManager);
-
-            NotificaClienteObserver osservatore = new NotificaClienteObserver();
-
-            ClienteService clienteService = new ClienteService(clienteRepo, dispositivoRepo);
-            SchedaService schedaService = new SchedaService(schedaRepo, dispositivoRepo, osservatore);
-            PreventivoService preventivoService = new PreventivoService(schedaService, ricambioRepo);
-            MagazzinoService magazzinoService = new MagazzinoService(ricambioRepo, ordineRepo, schedaService);
-
-            MenuPrincipale menuPrincipale = creaMenuPrincipale(
-                    input,
-                    output,
-                    clienteService,
-                    schedaService,
-                    preventivoService,
-                    magazzinoService);
-
-            return new ContestoApplicazione(
-                    dbManager,
-                    clienteService,
-                    schedaService,
-                    preventivoService,
-                    magazzinoService,
-                    menuPrincipale);
+            return assemblaContesto(dbManager, input, output);
         } catch (RuntimeException e) {
             dbManager.close();
             throw e;
         }
+    }
+
+    private static ContestoApplicazione assemblaContesto(DatabaseManager dbManager, Scanner input, PrintStream output) {
+        ClienteRepository clienteRepo = new SqliteClienteRepository(dbManager);
+        DispositivoRepository dispositivoRepo = new SqliteDispositivoRepository(dbManager);
+        RicambioRepository ricambioRepo = new SqliteRicambioRepository(dbManager);
+        OrdineRepository ordineRepo = new SqliteOrdineRepository(dbManager);
+        SchedaRepository schedaRepo = new SqliteSchedaRepository(dbManager);
+
+        NotificaClienteObserver osservatore = new NotificaClienteObserver();
+
+        ClienteService clienteService = new ClienteService(clienteRepo, dispositivoRepo);
+        SchedaService schedaService = new SchedaService(schedaRepo, dispositivoRepo, osservatore);
+        PreventivoService preventivoService = new PreventivoService(schedaService, ricambioRepo);
+        MagazzinoService magazzinoService = new MagazzinoService(ricambioRepo, ordineRepo, schedaService);
+
+        MenuPrincipale menuPrincipale = (input != null && output != null)
+                ? creaMenuPrincipale(input, output, clienteService, schedaService, preventivoService, magazzinoService)
+                : new MenuPrincipale(clienteService, schedaService, preventivoService, magazzinoService);
+
+        return new ContestoApplicazione(
+                dbManager,
+                clienteService,
+                schedaService,
+                preventivoService,
+                magazzinoService,
+                menuPrincipale);
     }
 
     /**

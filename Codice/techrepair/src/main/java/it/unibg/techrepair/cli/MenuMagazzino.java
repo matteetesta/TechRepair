@@ -2,100 +2,256 @@ package it.unibg.techrepair.cli;
 
 import it.unibg.techrepair.dominio.DatiNonValidiException;
 import it.unibg.techrepair.dominio.OperazioneNonConsentitaException;
+import it.unibg.techrepair.dominio.OrdineAcquisto;
+import it.unibg.techrepair.dominio.QualitaRicambio;
+import it.unibg.techrepair.dominio.Reperibilita;
+import it.unibg.techrepair.dominio.Ricambio;
+import it.unibg.techrepair.dominio.SchedaRiparazione;
 import it.unibg.techrepair.servizi.ElementoNonTrovatoException;
 import it.unibg.techrepair.servizi.MagazzinoService;
 
 import java.io.PrintStream;
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Scanner;
+import java.util.Set;
 
 /**
  * Menu a riga di comando dedicato al Responsabile Magazzino (RI-01, DA-04).
- * Struttura base predisposta per la verifica reperibilita', gli ordini di acquisto
- * e la gestione del catalogo ricambi.
+ * Collega a {@link MagazzinoService} la verifica di reperibilita', la gestione
+ * degli ordini di acquisto, il catalogo e la consultazione inventario.
  */
 class MenuMagazzino {
 
-    private final Scanner input;
-    private final PrintStream output;
+    private final ConsoleIO io;
     private final MagazzinoService magazzinoService;
+    private final Map<String, Runnable> azioniPrincipali;
 
     MenuMagazzino(
             Scanner input,
             PrintStream output,
             MagazzinoService magazzinoService) {
-        this.input = Objects.requireNonNull(input, "Scanner di input obbligatorio");
-        this.output = Objects.requireNonNull(output, "Stream di output obbligatorio");
+        this.io = new ConsoleIO(input, output);
         this.magazzinoService = Objects.requireNonNull(magazzinoService, "MagazzinoService obbligatorio");
+        this.azioniPrincipali = creaAzioniPrincipali();
     }
 
     void avvia() {
-        boolean attivo = true;
-        while (attivo) {
+        while (true) {
             stampaMenu();
-            if (!input.hasNextLine()) {
-                break;
+            String scelta = io.leggiRiga("Seleziona un'opzione: ");
+            if (scelta == null || "0".equals(scelta)) {
+                return;
             }
-            String scelta = input.nextLine().trim();
-            try {
-                switch (scelta) {
-                    case "1":
-                        eseguiVerificaReperibilita();
-                        break;
-                    case "2":
-                        eseguiGestioneOrdini();
-                        break;
-                    case "3":
-                        eseguiGestioneCatalogo();
-                        break;
-                    case "4":
-                        eseguiConsultazioneInventario();
-                        break;
-                    case "0":
-                        attivo = false;
-                        break;
-                    default:
-                        output.println("Scelta non valida. Inserire un numero tra 0 e 4.");
-                        break;
-                }
-            } catch (DatiNonValidiException | OperazioneNonConsentitaException | ElementoNonTrovatoException e) {
-                output.println("Errore: " + e.getMessage());
+            eseguiAzione(azioniPrincipali.get(scelta), "Scelta non valida. Inserire un numero tra 0 e 4.");
+        }
+    }
+
+    private Map<String, Runnable> creaAzioniPrincipali() {
+        Map<String, Runnable> azioni = new LinkedHashMap<>();
+        azioni.put("1", this::eseguiVerificaReperibilita);
+        azioni.put("2", this::eseguiGestioneOrdini);
+        azioni.put("3", this::eseguiGestioneCatalogo);
+        azioni.put("4", this::eseguiConsultazioneInventario);
+        return azioni;
+    }
+
+    private void stampaMenu() {
+        PrintStream out = io.output();
+        out.println();
+        out.println("--- Menu Responsabile Magazzino ---");
+        out.println("1. Verifica reperibilita' ricambi esauriti");
+        out.println("2. Gestione ordini di acquisto");
+        out.println("3. Gestione catalogo ricambi");
+        out.println("4. Consultazione inventario");
+        out.println("0. Torna al menu principale");
+    }
+
+    private void eseguiAzione(Runnable azione, String messaggioNonValida) {
+        if (azione == null) {
+            io.output().println(messaggioNonValida);
+            return;
+        }
+        try {
+            azione.run();
+        } catch (DatiNonValidiException | OperazioneNonConsentitaException | ElementoNonTrovatoException e) {
+            io.output().println("Errore: " + e.getMessage());
+        }
+    }
+
+    private void eseguiVerificaReperibilita() {
+        io.output().println();
+        io.output().println("-- Verifica reperibilita' ricambi esauriti --");
+        List<SchedaRiparazione> inVerifica = magazzinoService.schedeInVerifica();
+        if (inVerifica.isEmpty()) {
+            io.output().println("Nessuna scheda in attesa di verifica magazzino.");
+            return;
+        }
+        for (SchedaRiparazione scheda : inVerifica) {
+            stampaSchedaConRicambiDaOrdinare(scheda);
+        }
+        Integer idScheda = io.leggiIntero("ID scheda da verificare (0 per annullare): ");
+        if (idScheda == null || idScheda == 0) {
+            return;
+        }
+        io.output().println("1. Conferma tutti i ricambi come ORDINABILE");
+        io.output().println("2. Segnala un ricambio come FUORI_PRODUZIONE");
+        io.output().println("0. Annulla");
+        String scelta = io.leggiRiga("Esito verifica: ");
+        if ("1".equals(scelta)) {
+            magazzinoService.confermaRicambiOrdinabili(idScheda);
+            io.output().println("Scheda #" + idScheda + ": ricambi confermati ORDINABILE.");
+        } else if ("2".equals(scelta)) {
+            String codice = io.leggiRiga("Codice ricambio fuori produzione: ");
+            if (codice != null) {
+                magazzinoService.segnalaFuoriProduzione(idScheda, codice);
+                io.output().println("Scheda #" + idScheda + ": ricambio " + codice + " segnalato FUORI_PRODUZIONE.");
+            }
+        } else if (scelta != null && !"0".equals(scelta)) {
+            io.output().println("Scelta non valida.");
+        }
+    }
+
+    private void stampaSchedaConRicambiDaOrdinare(SchedaRiparazione scheda) {
+        io.stampaSchedaSintetica(scheda);
+        if (scheda.getPreventivo() == null) {
+            return;
+        }
+        Set<Ricambio> daOrdinare = scheda.getPreventivo().getRicambiDaOrdinare();
+        for (Ricambio r : daOrdinare) {
+            io.output().println("  - Da ordinare: " + r.getCodiceRicambio() + " (" + r.getNome()
+                    + ") [" + r.getReperibilita() + "]");
+        }
+    }
+
+    private void eseguiGestioneOrdini() {
+        while (true) {
+            io.output().println();
+            io.output().println("-- Gestione ordini di acquisto --");
+            stampaSchedeInAttesaRicambi();
+            io.output().println("1. Emetti ordine di acquisto per una scheda");
+            io.output().println("2. Registra ricezione ordine di acquisto");
+            io.output().println("0. Torna al menu magazzino");
+            String scelta = io.leggiRiga("Seleziona un'operazione: ");
+            if (scelta == null || "0".equals(scelta)) {
+                return;
+            }
+            eseguiOperazioneOrdine(scelta);
+        }
+    }
+
+    private void stampaSchedeInAttesaRicambi() {
+        List<SchedaRiparazione> inAttesa = magazzinoService.schedeInAttesaRicambi();
+        if (inAttesa.isEmpty()) {
+            io.output().println("Nessuna scheda in attesa ricambi.");
+            return;
+        }
+        for (SchedaRiparazione scheda : inAttesa) {
+            stampaSchedaConRicambiDaOrdinare(scheda);
+            OrdineAcquisto ordine = scheda.getOrdineAcquisto();
+            if (ordine != null) {
+                io.output().println("  Ordine associato: #" + ordine.getIdOrdine()
+                        + " [" + ordine.getStatoOrdine() + "]");
+            } else {
+                io.output().println("  Nessun ordine ancora emesso.");
             }
         }
     }
 
-    private void stampaMenu() {
-        output.println();
-        output.println("--- Menu Responsabile Magazzino ---");
-        output.println("1. Verifica reperibilita' ricambi esauriti");
-        output.println("2. Gestione ordini di acquisto");
-        output.println("3. Gestione catalogo ricambi");
-        output.println("4. Consultazione inventario");
-        output.println("0. Torna al menu principale");
-        output.print("Seleziona un'opzione: ");
+    private void eseguiOperazioneOrdine(String scelta) {
+        if ("1".equals(scelta)) {
+            eseguiAzione(this::emettiOrdine, "");
+        } else if ("2".equals(scelta)) {
+            eseguiAzione(this::registraRicezioneOrdine, "");
+        } else {
+            io.output().println("Scelta non valida. Inserire 1, 2 oppure 0.");
+        }
     }
 
-    private void eseguiVerificaReperibilita() {
-        // TODO collegare a magazzinoService al completamento dei servizi (#53)
-        Objects.requireNonNull(magazzinoService);
-        output.println("Funzionalita' 'Verifica reperibilita' ricambi esauriti' non ancora implementata.");
+    private void emettiOrdine() {
+        Integer idScheda = io.leggiIntero("ID scheda per cui emettere l'ordine: ");
+        if (idScheda == null) {
+            return;
+        }
+        OrdineAcquisto ordine = magazzinoService.emettiOrdine(idScheda);
+        io.output().println("Emesso ordine #" + ordine.getIdOrdine()
+                + " per la scheda #" + idScheda + " (data " + ordine.getDataOrdine() + ").");
     }
 
-    private void eseguiGestioneOrdini() {
-        // TODO collegare a magazzinoService al completamento dei servizi (#53)
-        Objects.requireNonNull(magazzinoService);
-        output.println("Funzionalita' 'Gestione ordini di acquisto' non ancora implementata.");
+    private void registraRicezioneOrdine() {
+        Integer idOrdine = io.leggiIntero("ID ordine ricevuto: ");
+        if (idOrdine == null) {
+            return;
+        }
+        magazzinoService.registraRicezioneOrdine(idOrdine);
+        io.output().println("Ricezione registrata per l'ordine #" + idOrdine + ".");
     }
 
     private void eseguiGestioneCatalogo() {
-        // TODO collegare a magazzinoService al completamento dei servizi (#53)
-        Objects.requireNonNull(magazzinoService);
-        output.println("Funzionalita' 'Gestione catalogo ricambi' non ancora implementata.");
+        while (true) {
+            io.output().println();
+            io.output().println("-- Gestione catalogo ricambi --");
+            io.output().println("1. Inserisci nuovo ricambio");
+            io.output().println("2. Rifornisci ricambio esistente");
+            io.output().println("0. Torna al menu magazzino");
+            String scelta = io.leggiRiga("Seleziona un'operazione: ");
+            if (scelta == null || "0".equals(scelta)) {
+                return;
+            }
+            eseguiOperazioneCatalogo(scelta);
+        }
+    }
+
+    private void eseguiOperazioneCatalogo(String scelta) {
+        if ("1".equals(scelta)) {
+            eseguiAzione(this::inserisciRicambio, "");
+        } else if ("2".equals(scelta)) {
+            eseguiAzione(this::rifornisciRicambio, "");
+        } else {
+            io.output().println("Scelta non valida. Inserire 1, 2 oppure 0.");
+        }
+    }
+
+    private void inserisciRicambio() {
+        String codice = io.leggiRiga("Codice ricambio: ");
+        String nome = io.leggiRiga("Nome ricambio: ");
+        io.output().println("Qualita' disponibili:");
+        QualitaRicambio qualita = io.leggiEnum("Qualita' (numero o nome): ", QualitaRicambio.values(), "qualita' ricambio");
+        BigDecimal prezzo = io.leggiImporto("Prezzo unitario (EUR): ");
+        Integer giacenza = io.leggiIntero("Giacenza iniziale: ");
+        io.output().println("Reperibilita' disponibili:");
+        Reperibilita reperibilita = io.leggiEnum("Reperibilita' (numero o nome): ", Reperibilita.values(), "reperibilita'");
+        if (codice == null || nome == null || qualita == null || prezzo == null || giacenza == null || reperibilita == null) {
+            return;
+        }
+        Ricambio inserito = magazzinoService.inserisciRicambio(codice, nome, qualita, prezzo, giacenza, reperibilita);
+        io.output().println("Ricambio inserito a catalogo:");
+        io.stampaRicambio(inserito);
+    }
+
+    private void rifornisciRicambio() {
+        String codice = io.leggiRiga("Codice ricambio da rifornire: ");
+        Integer quantita = io.leggiIntero("Quantita' da aggiungere: ");
+        if (codice == null || quantita == null) {
+            return;
+        }
+        magazzinoService.rifornisciRicambio(codice, quantita);
+        io.output().println("Rifornimento completato per il ricambio " + codice + " (+" + quantita + ").");
     }
 
     private void eseguiConsultazioneInventario() {
-        // TODO collegare a magazzinoService al completamento dei servizi (#53)
-        Objects.requireNonNull(magazzinoService);
-        output.println("Funzionalita' 'Consultazione inventario' non ancora implementata.");
+        io.output().println();
+        io.output().println("-- Inventario ricambi --");
+        List<Ricambio> inventario = magazzinoService.consultaInventario();
+        if (inventario.isEmpty()) {
+            io.output().println("Inventario vuoto.");
+            return;
+        }
+        for (Ricambio ricambio : inventario) {
+            io.stampaRicambio(ricambio);
+        }
     }
 }
