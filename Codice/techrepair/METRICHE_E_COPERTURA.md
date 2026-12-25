@@ -28,7 +28,7 @@ Esecuzione su **385/385 test JUnit 5** (`57` classi eseguibili analizzate; le 5 
 - **Righe coperte:** `2615 / 2807` (**93,16%**).
 - **Branch coperti:** `876 / 1062` (**82,49%**).
 - **Metodi coperti:** `564 / 585` (**96,41%**).
-- **Righe non coperte residue (`188` su `2.790`):** concentrate quasi esclusivamente nei rami difensivi di errore fatale (`catch (SQLException)` su rollback/chiusura connessione in `DatabaseManager`, `catch (RuntimeException)` fatale in `App.main`/`creaApplicazione`, costruttori no-arg/cause delle eccezioni custom).
+- **Righe non coperte residue (`192` su `2.807`):** concentrate quasi esclusivamente nei rami difensivi di errore fatale (`catch (SQLException)` su rollback/chiusura connessione in `DatabaseManager`, `catch (RuntimeException)` fatale in `App.main`/`creaApplicazione`, costruttori no-arg/cause delle eccezioni custom).
 
 ## 3. Metriche di package (`Nc`, `Na`, `A`, `Ca`, `Ce`, `I`, `D` e cicli)
 
