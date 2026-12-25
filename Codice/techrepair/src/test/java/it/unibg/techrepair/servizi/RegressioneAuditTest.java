@@ -84,12 +84,20 @@ public class RegressioneAuditTest {
             env.magazzinoService.rifornisciRicambio("R-ESA", 3);
             env.magazzinoService.confermaRicambiOrdinabili(id);
 
-            // Nessun deadlock: il preventivo puo' essere inviato e modificato sulla sola manodopera
+            // Nessun deadlock: all'invio il ricambio tornato disponibile viene impegnato (-1)
             env.preventivoService.inviaPreventivo(id);
-            assertEquals(StatoScheda.IN_ATTESA_APPROVAZIONE, env.schedaService.cercaPerId(id).getStatoCorrente());
+            SchedaRiparazione inviata = env.schedaService.cercaPerId(id);
+            assertEquals(StatoScheda.IN_ATTESA_APPROVAZIONE, inviata.getStatoCorrente());
+            assertTrue(inviata.getPreventivo().getVociRicambio().get(0).isImpegnato());
+            assertEquals(2, env.giacenza("R-ESA"));
 
             env.preventivoService.modificaPreventivo(id, null, null, new BigDecimal("30.00"));
             assertEquals(StatoScheda.IN_ATTESA_APPROVAZIONE, env.schedaService.cercaPerId(id).getStatoCorrente());
+
+            // Approvazione va direttamente IN_RIPARAZIONE senza emettere ordini superflui
+            env.preventivoService.approvaPreventivo(id);
+            assertEquals(StatoScheda.IN_RIPARAZIONE, env.schedaService.cercaPerId(id).getStatoCorrente());
+            assertEquals(2, env.giacenza("R-ESA"));
         }
     }
 
