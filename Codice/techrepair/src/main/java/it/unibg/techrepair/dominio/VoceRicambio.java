@@ -44,7 +44,7 @@ public class VoceRicambio {
     /**
      * DA_ORDINARE -> IMPEGNATO, senza toccare la giacenza (ricambio arrivato con l'ordine di acquisto).
      */
-    public void segnaImpegnato() {
+    void segnaImpegnato() {
         stato = StatoVoce.IMPEGNATO;
     }
 

@@ -150,7 +150,14 @@ public class SqliteSchedaRepository implements SchedaRepository {
         if (stato == null) {
             return List.of();
         }
-        return trovaLista(BASE_SELECT + " WHERE s.stato_corrente = ? ORDER BY s.id_scheda", stato.name());
+        return dbManager.eseguiInLettura("Errore durante la ricerca delle schede per stato", conn -> {
+            List<SchedaRiparazione> trovate = trovaListaSuConnessione(
+                    conn,
+                    BASE_SELECT + " WHERE s.stato_corrente = ? ORDER BY s.id_scheda",
+                    stato.name());
+            completaStoricoDispositivi(conn, trovate);
+            return trovate;
+        });
     }
 
     @Override
@@ -168,7 +175,17 @@ public class SqliteSchedaRepository implements SchedaRepository {
         if (seriale == null) {
             return List.of();
         }
-        return trovaLista(BASE_SELECT + " WHERE d.seriale = ? ORDER BY s.id_scheda", seriale);
+        return trovaLista(BASE_SELECT + " WHERE d.seriale = ? ORDER BY s.id_scheda", seriale.trim());
+    }
+
+    private static void completaStoricoDispositivi(Connection conn, List<SchedaRiparazione> schede) throws SQLException {
+        Set<Integer> dispositiviCompletati = new LinkedHashSet<>();
+        for (SchedaRiparazione scheda : schede) {
+            Dispositivo dispositivo = scheda.getDispositivo();
+            if (dispositivo.getIdDispositivo() != null && dispositiviCompletati.add(dispositivo.getIdDispositivo())) {
+                caricaPerDispositivo(conn, dispositivo);
+            }
+        }
     }
 
     static List<SchedaRiparazione> caricaPerDispositivo(Connection conn, Dispositivo dispositivo) throws SQLException {
@@ -192,20 +209,25 @@ public class SqliteSchedaRepository implements SchedaRepository {
     }
 
     private List<SchedaRiparazione> trovaLista(String sql, String param) {
-        return dbManager.eseguiInLettura("Errore durante la ricerca delle schede", conn -> {
-            List<SchedaRiparazione> risultato = new ArrayList<>();
-            Map<Integer, Cliente> clientiCache = new LinkedHashMap<>();
-            Map<Integer, Dispositivo> dispositiviCache = new LinkedHashMap<>();
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, param);
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        risultato.add(idrataSchedaDaResultSet(conn, rs, clientiCache, dispositiviCache));
-                    }
+        return dbManager.eseguiInLettura(
+                "Errore durante la ricerca delle schede",
+                conn -> trovaListaSuConnessione(conn, sql, param));
+    }
+
+    private static List<SchedaRiparazione> trovaListaSuConnessione(Connection conn, String sql, String param)
+            throws SQLException {
+        List<SchedaRiparazione> risultato = new ArrayList<>();
+        Map<Integer, Cliente> clientiCache = new LinkedHashMap<>();
+        Map<Integer, Dispositivo> dispositiviCache = new LinkedHashMap<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, param);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    risultato.add(idrataSchedaDaResultSet(conn, rs, clientiCache, dispositiviCache));
                 }
             }
-            return risultato;
-        });
+        }
+        return risultato;
     }
 
     private static SchedaRiparazione idrataSchedaDaResultSet(
@@ -391,6 +413,10 @@ public class SqliteSchedaRepository implements SchedaRepository {
             if (!vecchiImpegnati.isEmpty()) {
                 rilasciaRicambi(conn, vecchiImpegnati);
             }
+            try (PreparedStatement del = conn.prepareStatement("DELETE FROM preventivo WHERE id_scheda = ?")) {
+                del.setInt(1, idScheda);
+                del.executeUpdate();
+            }
             return;
         }
 
@@ -476,9 +502,10 @@ public class SqliteSchedaRepository implements SchedaRepository {
         }
 
         // Aggiorna reperibilita' (ORDINABILE / FUORI_PRODUZIONE) solo in uscita da IN_VERIFICA_MAGAZZINO
-        // e solo sulle voci DA_ORDINARE con giacenza = 0, evitando sovrascritture stantie su salvataggi successivi
-        if (haUscitaDaVerificaMagazzino(storicoPrecedente, storicoAttuale)) {
-            aggiornaReperibilitaDopoVerifica(conn, preventivo);
+        // verso IN_DIAGNOSI o NON_RIPARABILE (non su rinuncia -> ANNULLATA), senza mai sovrascrivere FUORI_PRODUZIONE
+        StatoScheda esitoVerifica = statoUscitaDaVerificaMagazzino(storicoPrecedente, storicoAttuale);
+        if (esitoVerifica != null) {
+            aggiornaReperibilitaDopoVerifica(conn, preventivo, esitoVerifica);
         }
     }
 
@@ -511,19 +538,22 @@ public class SqliteSchedaRepository implements SchedaRepository {
             Map<String, StatoVoce> vociPrecedenti,
             Set<String> codiciDaOrdineRicevuto,
             Set<String> ricambiGiaPresentiSuDb) throws SQLException {
-        Set<String> codiciAttuali = new LinkedHashSet<>();
+        Set<String> vecchiImpegnati = estraiCodiciImpegnati(vociPrecedenti);
+        Set<String> nuoviImpegnati = new LinkedHashSet<>();
         for (VoceRicambio voce : preventivo.getVociRicambio()) {
             String codice = voce.getRicambio().getCodiceRicambio();
-            codiciAttuali.add(codice);
-            // Nuova voce IMPEGNATO da giacenza libera (non gia' salvata su DB e non arrivata da ordine ricevuto)
-            if (isNuovoImpegnoDaGiacenza(voce, codice, vociPrecedenti, codiciDaOrdineRicevuto, ricambiGiaPresentiSuDb)) {
+            if (voce.isImpegnato()) {
+                nuoviImpegnati.add(codice);
+            }
+            // Nuova voce IMPEGNATO da giacenza libera (non gia' IMPEGNATO su DB e non arrivata da ordine ricevuto)
+            if (isNuovoImpegnoDaGiacenza(voce, codice, vecchiImpegnati, codiciDaOrdineRicevuto, ricambiGiaPresentiSuDb)) {
                 impegnaRicambioAtomico(conn, codice);
             }
         }
 
         Set<String> rimossi = new LinkedHashSet<>();
-        for (String vecchioImpegnato : estraiCodiciImpegnati(vociPrecedenti)) {
-            if (!codiciAttuali.contains(vecchioImpegnato)) {
+        for (String vecchioImpegnato : vecchiImpegnati) {
+            if (!nuoviImpegnati.contains(vecchioImpegnato)) {
                 rimossi.add(vecchioImpegnato);
             }
         }
@@ -535,26 +565,31 @@ public class SqliteSchedaRepository implements SchedaRepository {
     private static boolean isNuovoImpegnoDaGiacenza(
             VoceRicambio voce,
             String codice,
-            Map<String, StatoVoce> vociPrecedenti,
+            Set<String> vecchiImpegnati,
             Set<String> codiciDaOrdineRicevuto,
             Set<String> ricambiGiaPresentiSuDb) {
         return voce.isImpegnato()
-                && !vociPrecedenti.containsKey(codice)
+                && !vecchiImpegnati.contains(codice)
                 && !codiciDaOrdineRicevuto.contains(codice)
                 && ricambiGiaPresentiSuDb.contains(codice);
     }
 
-    private static void aggiornaReperibilitaDopoVerifica(Connection conn, Preventivo preventivo) throws SQLException {
-        String updRep = "UPDATE ricambio SET reperibilita = ? WHERE codice_ricambio = ? AND giacenza = 0";
-        try (PreparedStatement ps = conn.prepareStatement(updRep)) {
+    private static void aggiornaReperibilitaDopoVerifica(
+            Connection conn,
+            Preventivo preventivo,
+            StatoScheda esitoVerifica) throws SQLException {
+        String updOrdinabile = "UPDATE ricambio SET reperibilita = 'ORDINABILE' "
+                + "WHERE codice_ricambio = ? AND giacenza = 0 AND reperibilita <> 'FUORI_PRODUZIONE'";
+        String updFuoriProd = "UPDATE ricambio SET reperibilita = 'FUORI_PRODUZIONE' "
+                + "WHERE codice_ricambio = ? AND giacenza = 0";
+        String sql = esitoVerifica == StatoScheda.NON_RIPARABILE ? updFuoriProd : updOrdinabile;
+        Reperibilita target = esitoVerifica == StatoScheda.NON_RIPARABILE
+                ? Reperibilita.FUORI_PRODUZIONE
+                : Reperibilita.ORDINABILE;
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             for (VoceRicambio voce : preventivo.getVociRicambio()) {
-                if (voce.getStato() != StatoVoce.DA_ORDINARE) {
-                    continue;
-                }
-                Reperibilita rep = voce.getRicambio().getReperibilita();
-                if (rep == Reperibilita.ORDINABILE || rep == Reperibilita.FUORI_PRODUZIONE) {
-                    ps.setString(1, rep.name());
-                    ps.setString(2, voce.getRicambio().getCodiceRicambio());
+                if (voce.getStato() == StatoVoce.DA_ORDINARE && voce.getRicambio().getReperibilita() == target) {
+                    ps.setString(1, voce.getRicambio().getCodiceRicambio());
                     ps.executeUpdate();
                 }
             }
@@ -583,17 +618,19 @@ public class SqliteSchedaRepository implements SchedaRepository {
         return false;
     }
 
-    private static boolean haUscitaDaVerificaMagazzino(
+    private static StatoScheda statoUscitaDaVerificaMagazzino(
             List<StatoScheda> storicoPrecedente,
             List<CambioStato> storicoAttuale) {
         int startIndex = Math.max(0, storicoPrecedente.size() - 1);
         for (int i = startIndex; i < storicoAttuale.size() - 1; i++) {
-            if (storicoAttuale.get(i).getStato() == StatoScheda.IN_VERIFICA_MAGAZZINO
-                    && storicoAttuale.get(i + 1).getStato() != StatoScheda.IN_VERIFICA_MAGAZZINO) {
-                return true;
+            if (storicoAttuale.get(i).getStato() == StatoScheda.IN_VERIFICA_MAGAZZINO) {
+                StatoScheda successivo = storicoAttuale.get(i + 1).getStato();
+                if (successivo == StatoScheda.IN_DIAGNOSI || successivo == StatoScheda.NON_RIPARABILE) {
+                    return successivo;
+                }
             }
         }
-        return false;
+        return null;
     }
 
     private static Set<String> estraiCodiciImpegnati(Map<String, StatoVoce> voci) {

@@ -36,8 +36,12 @@ class InAttesaRicambiState extends StatoSchedaState {
         if (ordine.getSchedaAssociata() != scheda) {
             throw new OperazioneNonConsentitaException("L'ordine di acquisto e' associato a un'altra scheda.");
         }
-        if (ordine.isRicevuto()) {
-            throw new OperazioneNonConsentitaException("L'ordine di acquisto e' gia' stato ricevuto.");
+        if (ordine.getStatoOrdine() != StatoOrdine.IN_CORSO || ordine.getDataOrdine() == null) {
+            throw new OperazioneNonConsentitaException("L'ordine di acquisto deve essere in stato IN_CORSO con data valida.");
+        }
+        Preventivo preventivo = preventivoObbligatorio(scheda, "registraOrdine");
+        if (!ordine.getRicambiOrdinati().equals(preventivo.getRicambiDaOrdinare())) {
+            throw new OperazioneNonConsentitaException("I ricambi dell'ordine non corrispondono ai ricambi DA_ORDINARE del preventivo.");
         }
         scheda.impostaOrdine(ordine);
     }
@@ -56,6 +60,9 @@ class InAttesaRicambiState extends StatoSchedaState {
             throw new OperazioneNonConsentitaException("L'ordine di acquisto e' gia' stato ricevuto.");
         }
         Preventivo preventivo = preventivoObbligatorio(scheda, "registraRicezioneOrdine");
+        if (preventivo.getStatoPreventivo() != StatoPreventivo.APPROVATO) {
+            throw new OperazioneNonConsentitaException("I ricambi ordinati si assegnano solo a un preventivo APPROVATO (stato attuale: " + preventivo.getStatoPreventivo() + ").");
+        }
         ordine.registraRicezione(LocalDate.now());
         preventivo.assegnaRicambiOrdinati();
         scheda.cambiaStato(new InRiparazioneState());

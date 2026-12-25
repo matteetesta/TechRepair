@@ -48,10 +48,13 @@ public class AppTest {
         InputStream originalIn = System.in;
         PrintStream originalOut = System.out;
         Path dbFile = Paths.get(App.DEFAULT_DB_PATH);
+        Path dbDir = dbFile.getParent();
         boolean dbPreesistente = Files.exists(dbFile);
+        boolean dirPreesistente = dbDir != null && Files.exists(dbDir);
         ByteArrayOutputStream outBytes = new ByteArrayOutputStream();
+        String input = String.join(System.lineSeparator(), "1", "0", "2", "0", "0") + System.lineSeparator();
         try {
-            System.setIn(new ByteArrayInputStream(("0" + System.lineSeparator()).getBytes(StandardCharsets.UTF_8)));
+            System.setIn(new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)));
             System.setOut(new PrintStream(outBytes, true, StandardCharsets.UTF_8));
             assertDoesNotThrow(() -> App.main(new String[0]));
         } finally {
@@ -60,10 +63,27 @@ public class AppTest {
             if (!dbPreesistente) {
                 Files.deleteIfExists(dbFile);
             }
+            if (!dirPreesistente && dbDir != null) {
+                Files.deleteIfExists(dbDir);
+            }
         }
         String testo = outBytes.toString(StandardCharsets.UTF_8);
         assertTrue(testo.contains("Tech Repair - Scelta ruolo"));
+        assertTrue(testo.contains("Menu Tecnico Riparatore"));
+        assertTrue(testo.contains("Menu Responsabile Magazzino"));
         assertTrue(testo.contains("Chiusura Tech Repair."));
+    }
+
+    @Test
+    public void creaApplicazioneSoloDbPathShouldWireAllComponents() {
+        try (App.ContestoApplicazione contesto = App.creaApplicazione(":memory:")) {
+            assertNotNull(contesto.getDatabaseManager());
+            assertNotNull(contesto.getClienteService());
+            assertNotNull(contesto.getSchedaService());
+            assertNotNull(contesto.getPreventivoService());
+            assertNotNull(contesto.getMagazzinoService());
+            assertNotNull(contesto.getMenuPrincipale());
+        }
     }
 
     @Test

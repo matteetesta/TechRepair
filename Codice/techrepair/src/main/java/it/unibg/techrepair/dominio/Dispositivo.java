@@ -60,9 +60,9 @@ public class Dispositivo {
         if (proprietario == null) {
             throw new DatiNonValidiException("Il proprietario del dispositivo e' obbligatorio.");
         }
-        this.seriale = seriale;
-        this.marca = marca;
-        this.modello = modello;
+        this.seriale = seriale.trim();
+        this.marca = marca.trim();
+        this.modello = modello.trim();
         this.proprietario = proprietario;
         proprietario.aggiungiDispositivo(this);
     }
@@ -128,7 +128,7 @@ public class Dispositivo {
      */
     void aggiornaSeriale(String nuovoSeriale) {
         Validatore.validaObbligatorio(nuovoSeriale, "seriale");
-        this.seriale = nuovoSeriale;
+        this.seriale = nuovoSeriale.trim();
     }
 
     /**

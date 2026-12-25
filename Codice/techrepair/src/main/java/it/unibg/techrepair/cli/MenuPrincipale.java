@@ -9,11 +9,16 @@ import java.io.PrintStream;
 import java.util.Objects;
 import java.util.Scanner;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 /**
  * Menu iniziale a riga di comando per la scelta del ruolo operativo (RI-01, DA-04).
  * Consente l'accesso senza autenticazione ai menu del Tecnico Riparatore e del Responsabile Magazzino.
  */
 public class MenuPrincipale {
+
+    private static final Logger LOGGER = LogManager.getLogger(MenuPrincipale.class);
 
     private final Scanner input;
     private final PrintStream output;
@@ -66,11 +71,13 @@ public class MenuPrincipale {
                 this.output,
                 clienteService,
                 schedaService,
-                preventivoService);
+                preventivoService,
+                magazzinoService);
         this.menuMagazzino = new MenuMagazzino(
                 this.input,
                 this.output,
-                magazzinoService);
+                magazzinoService,
+                schedaService);
     }
 
     /**
@@ -84,21 +91,29 @@ public class MenuPrincipale {
                 break;
             }
             String scelta = input.nextLine().trim();
-            switch (scelta) {
-                case "1":
-                    menuTecnico.avvia();
-                    break;
-                case "2":
-                    menuMagazzino.avvia();
-                    break;
-                case "0":
-                    output.println("Chiusura Tech Repair.");
-                    inEsecuzione = false;
-                    break;
-                default:
-                    output.println("Scelta non valida. Inserire 1, 2 oppure 0.");
-                    break;
+            try {
+                inEsecuzione = eseguiScelta(scelta);
+            } catch (RuntimeException e) {
+                LOGGER.error("Errore imprevisto nel menu principale", e);
+                output.println("Errore imprevisto: " + e.getMessage());
             }
+        }
+    }
+
+    private boolean eseguiScelta(String scelta) {
+        switch (scelta) {
+            case "1":
+                menuTecnico.avvia();
+                return true;
+            case "2":
+                menuMagazzino.avvia();
+                return true;
+            case "0":
+                output.println("Chiusura Tech Repair.");
+                return false;
+            default:
+                output.println("Scelta non valida. Inserire 1, 2 oppure 0.");
+                return true;
         }
     }
 

@@ -46,6 +46,8 @@ public class Preventivo {
      */
     private List<VoceRicambio> vociRicambio;
 
+    private boolean ricambiRilasciati;
+
     /**
      * Crea un preventivo in BOZZA, senza voci e con costo di manodopera 0,00.
      */
@@ -69,15 +71,35 @@ public class Preventivo {
         this.statoPreventivo = Objects.requireNonNull(statoPreventivo, "Lo stato del preventivo e' obbligatorio.");
         this.dataInvio = dataInvio;
         this.dataDecisione = dataDecisione;
-        this.costoManodopera = Objects.requireNonNull(costoManodopera, "Il costo di manodopera e' obbligatorio.").setScale(2);
-        this.vociRicambio = vociRicambio == null ? new ArrayList<>() : new ArrayList<>(vociRicambio);
+        Objects.requireNonNull(costoManodopera, "Il costo di manodopera e' obbligatorio.");
+        Validatore.validaCostoManodopera(costoManodopera);
+        this.costoManodopera = costoManodopera.setScale(2);
+        this.vociRicambio = validaECopiaVoci(vociRicambio);
+    }
+
+    private static List<VoceRicambio> validaECopiaVoci(List<VoceRicambio> sorgente) {
+        List<VoceRicambio> copia = new ArrayList<>();
+        if (sorgente == null) {
+            return copia;
+        }
+        Set<Ricambio> visti = new LinkedHashSet<>();
+        for (VoceRicambio voce : sorgente) {
+            if (voce == null || voce.getRicambio() == null) {
+                throw new DatiNonValidiException("Le voci del preventivo non possono contenere valori nulli.");
+            }
+            if (!visti.add(voce.getRicambio())) {
+                throw new DatiNonValidiException("Ricambio duplicato nel preventivo: " + voce.getRicambio().getCodiceRicambio());
+            }
+            copia.add(voce);
+        }
+        return copia;
     }
 
     /**
      * @param costo
      */
     public void impostaCostoManodopera(BigDecimal costo) {
-        verificaModificabile();
+        verificaInBozza();
         Validatore.validaCostoManodopera(costo);
         this.costoManodopera = costo.setScale(2);
     }
@@ -88,7 +110,7 @@ public class Preventivo {
      * @return
      */
     public VoceRicambio aggiungiVoce(Ricambio ricambio) {
-        verificaModificabile();
+        verificaInBozza();
         Objects.requireNonNull(ricambio, "Il ricambio e' obbligatorio.");
         if (contiene(ricambio)) {
             throw new DatiNonValidiException("Il ricambio " + ricambio.getCodiceRicambio() + " e' gia' presente nel preventivo.");
@@ -112,7 +134,7 @@ public class Preventivo {
      * @param ricambio
      */
     public void rimuoviVoce(Ricambio ricambio) {
-        verificaModificabile();
+        verificaInBozza();
         Objects.requireNonNull(ricambio, "Il ricambio e' obbligatorio.");
         Iterator<VoceRicambio> iteratore = vociRicambio.iterator();
         while (iteratore.hasNext()) {
@@ -121,6 +143,9 @@ public class Preventivo {
                 iteratore.remove();
                 if (voce.isImpegnato()) {
                     ricambio.rilascia();
+                    if (voce.getRicambio() != ricambio) {
+                        voce.getRicambio().rilascia();
+                    }
                 }
                 return;
             }
@@ -129,9 +154,13 @@ public class Preventivo {
     }
 
     /**
-     * Rilascia (+1) in magazzino i ricambi delle voci IMPEGNATO (mai quelli DA_ORDINARE). Le voci restano nel preventivo come storico; va invocato una sola volta, all'ingresso negli stati ANNULLATA o NON_RIPARABILE.
+     * Rilascia (+1) in magazzino i ricambi delle voci IMPEGNATO (mai quelli DA_ORDINARE). Le voci restano nel preventivo come storico; l'operazione e' idempotente e blocca ulteriori modifiche al preventivo.
      */
     public void rilasciaRicambiImpegnati() {
+        if (ricambiRilasciati) {
+            return;
+        }
+        ricambiRilasciati = true;
         for (VoceRicambio voce : vociRicambio) {
             if (voce.isImpegnato()) {
                 voce.getRicambio().rilascia();
@@ -236,11 +265,24 @@ public class Preventivo {
     }
 
     /**
-     * Solleva OperazioneNonConsentitaException se il preventivo e' APPROVATO o RIFIUTATO.
+     * Solleva OperazioneNonConsentitaException se il preventivo e' APPROVATO, RIFIUTATO o gia' rilasciato.
      */
     private void verificaModificabile() {
         if (statoPreventivo == StatoPreventivo.APPROVATO || statoPreventivo == StatoPreventivo.RIFIUTATO) {
             throw new OperazioneNonConsentitaException("Il preventivo e' " + statoPreventivo + ": non e' piu' modificabile.");
+        }
+        if (ricambiRilasciati) {
+            throw new OperazioneNonConsentitaException("Il preventivo ha gia' rilasciato i ricambi impegnati: non e' piu' modificabile.");
+        }
+    }
+
+    /**
+     * Solleva OperazioneNonConsentitaException se il preventivo non e' in stato BOZZA modificabile.
+     */
+    private void verificaInBozza() {
+        verificaModificabile();
+        if (statoPreventivo != StatoPreventivo.BOZZA) {
+            throw new OperazioneNonConsentitaException("Il preventivo puo' essere modificato solo in stato BOZZA (stato attuale: " + statoPreventivo + ").");
         }
     }
 
@@ -282,6 +324,9 @@ public class Preventivo {
         if (statoPreventivo != StatoPreventivo.INVIATO) {
             throw new OperazioneNonConsentitaException("La decisione del cliente si registra solo su un preventivo INVIATO (stato attuale: " + statoPreventivo + ").");
         }
+        if (dataInvio != null && data.isBefore(dataInvio)) {
+            throw new DatiNonValidiException("La data della decisione non puo' precedere la data di invio del preventivo.");
+        }
         this.statoPreventivo = esito;
         this.dataDecisione = data;
     }
@@ -298,8 +343,11 @@ public class Preventivo {
      */
     private boolean isVociPronte() {
         for (VoceRicambio voce : vociRicambio) {
-            if (!voce.isImpegnato() && !voce.getRicambio().isOrdinabile()) {
-                return false;
+            if (!voce.isImpegnato()) {
+                Ricambio ricambio = voce.getRicambio();
+                if (!ricambio.isOrdinabile() && !ricambio.isDisponibile()) {
+                    return false;
+                }
             }
         }
         return true;

@@ -1,5 +1,7 @@
 package it.unibg.techrepair.cli;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import it.unibg.techrepair.app.App;
@@ -37,5 +39,47 @@ public class MenuPrincipaleTest {
         assertTrue(testo.contains("Menu Tecnico Riparatore"));
         assertTrue(testo.contains("Menu Responsabile Magazzino"));
         assertTrue(testo.contains("Chiusura Tech Repair."));
+    }
+
+    @Test
+    public void dovrebbeTerminareSenzaErroriSuFineStreamInattesa() {
+        ByteArrayOutputStream outBytes = new ByteArrayOutputStream();
+        PrintStream out = new PrintStream(outBytes, true, StandardCharsets.UTF_8);
+
+        try (App.ContestoApplicazione contesto = App.creaApplicazione(
+                ":memory:",
+                new Scanner(new ByteArrayInputStream(new byte[0]), StandardCharsets.UTF_8),
+                out)) {
+            contesto.getMenuPrincipale().avvia();
+        }
+
+        String testo = outBytes.toString(StandardCharsets.UTF_8);
+        assertTrue(testo.contains("Tech Repair - Scelta ruolo"));
+        assertFalse(testo.contains("Chiusura Tech Repair."));
+    }
+
+    @Test
+    public void costruttoreDovrebbeRifiutareStreamNulli() {
+        ByteArrayOutputStream outBytes = new ByteArrayOutputStream();
+        PrintStream out = new PrintStream(outBytes, true, StandardCharsets.UTF_8);
+        try (App.ContestoApplicazione contesto = App.creaApplicazione(
+                ":memory:",
+                new Scanner(""),
+                out)) {
+            assertThrows(NullPointerException.class, () -> new MenuPrincipale(
+                    null,
+                    out,
+                    contesto.getClienteService(),
+                    contesto.getSchedaService(),
+                    contesto.getPreventivoService(),
+                    contesto.getMagazzinoService()));
+            assertThrows(NullPointerException.class, () -> new MenuPrincipale(
+                    new Scanner(""),
+                    null,
+                    contesto.getClienteService(),
+                    contesto.getSchedaService(),
+                    contesto.getPreventivoService(),
+                    contesto.getMagazzinoService()));
+        }
     }
 }

@@ -6,9 +6,9 @@ import it.unibg.techrepair.dominio.Dispositivo;
 import it.unibg.techrepair.dominio.OperazioneNonConsentitaException;
 import it.unibg.techrepair.dominio.Pagamento;
 import it.unibg.techrepair.dominio.SchedaRiparazione;
-import it.unibg.techrepair.dominio.StatoScheda;
 import it.unibg.techrepair.servizi.ClienteService;
 import it.unibg.techrepair.servizi.ElementoNonTrovatoException;
+import it.unibg.techrepair.servizi.MagazzinoService;
 import it.unibg.techrepair.servizi.PreventivoService;
 import it.unibg.techrepair.servizi.SchedaService;
 
@@ -22,17 +22,23 @@ import java.util.Objects;
 import java.util.Scanner;
 import java.util.Set;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 /**
  * Menu a riga di comando dedicato al Tecnico Riparatore (RI-01, DA-04).
  * Collega ai servizi i flussi di accettazione, diagnosi/preventivo,
- * riparazione/consegna e consultazione delle schede.
+ * riparazione/consegna e consultazione delle schede e dell'inventario.
  */
 class MenuTecnico {
+
+    private static final Logger LOGGER = LogManager.getLogger(MenuTecnico.class);
 
     private final ConsoleIO io;
     private final ClienteService clienteService;
     private final SchedaService schedaService;
     private final PreventivoService preventivoService;
+    private final MagazzinoService magazzinoService;
     private final Map<String, Runnable> azioniPrincipali;
 
     MenuTecnico(
@@ -40,11 +46,13 @@ class MenuTecnico {
             PrintStream output,
             ClienteService clienteService,
             SchedaService schedaService,
-            PreventivoService preventivoService) {
+            PreventivoService preventivoService,
+            MagazzinoService magazzinoService) {
         this.io = new ConsoleIO(input, output);
         this.clienteService = Objects.requireNonNull(clienteService, "ClienteService obbligatorio");
         this.schedaService = Objects.requireNonNull(schedaService, "SchedaService obbligatorio");
         this.preventivoService = Objects.requireNonNull(preventivoService, "PreventivoService obbligatorio");
+        this.magazzinoService = Objects.requireNonNull(magazzinoService, "MagazzinoService obbligatorio");
         this.azioniPrincipali = creaAzioniPrincipali();
     }
 
@@ -88,6 +96,9 @@ class MenuTecnico {
             azione.run();
         } catch (DatiNonValidiException | OperazioneNonConsentitaException | ElementoNonTrovatoException e) {
             io.output().println("Errore: " + e.getMessage());
+        } catch (RuntimeException e) {
+            LOGGER.error("Errore imprevisto durante l'esecuzione del comando tecnico", e);
+            io.output().println("Errore di sistema: " + e.getMessage());
         }
     }
 
@@ -123,10 +134,19 @@ class MenuTecnico {
     private Cliente registraNuovoCliente(String cf) {
         io.output().println("Cliente non registrato. Inserire i dati anagrafici:");
         String nome = io.leggiRiga("Nome: ");
+        if (nome == null) {
+            return null;
+        }
         String cognome = io.leggiRiga("Cognome: ");
+        if (cognome == null) {
+            return null;
+        }
         String telefono = io.leggiRiga("Telefono: ");
+        if (telefono == null) {
+            return null;
+        }
         String email = io.leggiRiga("Email: ");
-        if (nome == null || cognome == null || telefono == null || email == null) {
+        if (email == null) {
             return null;
         }
         Cliente cliente = clienteService.registraCliente(nome, cognome, cf, telefono, email);
@@ -142,8 +162,9 @@ class MenuTecnico {
         io.output().println("Dispositivi del cliente:");
         for (int i = 0; i < esistenti.size(); i++) {
             Dispositivo d = esistenti.get(i);
+            String notaAttiva = Boolean.TRUE.equals(d.haSchedaAttiva()) ? " [SCHEDA ATTIVA]" : "";
             io.output().println("  " + (i + 1) + ". " + d.getMarca() + " " + d.getModello()
-                    + " (Seriale: " + d.getSeriale() + ")");
+                    + " (Seriale: " + d.getSeriale() + ")" + notaAttiva);
         }
         io.output().println("  0. Registra nuovo dispositivo");
         Integer scelta = io.leggiIntero("Seleziona dispositivo (0 per nuovo): ");
@@ -161,9 +182,15 @@ class MenuTecnico {
 
     private Dispositivo registraNuovoDispositivo(Cliente cliente) {
         String seriale = io.leggiRiga("Seriale dispositivo: ");
+        if (seriale == null) {
+            return null;
+        }
         String marca = io.leggiRiga("Marca: ");
+        if (marca == null) {
+            return null;
+        }
         String modello = io.leggiRiga("Modello: ");
-        if (seriale == null || marca == null || modello == null) {
+        if (modello == null) {
             return null;
         }
         return clienteService.registraDispositivo(cliente, seriale, marca, modello);
@@ -276,9 +303,25 @@ class MenuTecnico {
     }
 
     private void modificaPreventivo(Integer idScheda) {
-        Set<String> aggiunte = io.leggiCodiciOpzionali("Codici ricambi da aggiungere (separati da virgola, vuoto = nessuno): ");
-        Set<String> rimozioni = io.leggiCodiciOpzionali("Codici ricambi da rimuovere (separati da virgola, vuoto = nessuno): ");
-        BigDecimal costo = io.leggiImportoOpzionale("Nuovo costo manodopera (vuoto = invariato): ");
+        String rigaAggiunte = io.leggiRiga("Codici ricambi da aggiungere (separati da virgola, vuoto = nessuno): ");
+        if (rigaAggiunte == null) {
+            return;
+        }
+        String rigaRimozioni = io.leggiRiga("Codici ricambi da rimuovere (separati da virgola, vuoto = nessuno): ");
+        if (rigaRimozioni == null) {
+            return;
+        }
+        String rigaCosto = io.leggiRiga("Nuovo costo manodopera (vuoto = invariato): ");
+        if (rigaCosto == null) {
+            return;
+        }
+        Set<String> aggiunte = ConsoleIO.parseCodiciOpzionali(rigaAggiunte);
+        Set<String> rimozioni = ConsoleIO.parseCodiciOpzionali(rigaRimozioni);
+        BigDecimal costo = ConsoleIO.parseImportoOpzionale(rigaCosto);
+        if (aggiunte.isEmpty() && rimozioni.isEmpty() && costo == null) {
+            io.output().println("Nessuna modifica specificata. Operazione annullata.");
+            return;
+        }
         preventivoService.modificaPreventivo(idScheda, aggiunte, rimozioni, costo);
         stampaStatoAggiornato(idScheda);
     }
@@ -355,60 +398,29 @@ class MenuTecnico {
             if (scelta == null || "0".equals(scelta)) {
                 return;
             }
-            eseguiAzione(azioni.get(scelta), "Scelta non valida. Inserire un numero tra 0 e 4.");
+            eseguiAzione(azioni.get(scelta), "Scelta non valida. Inserire un numero tra 0 e 5.");
         }
     }
 
     private Map<String, Runnable> creaAzioniConsultazione() {
         Map<String, Runnable> azioni = new LinkedHashMap<>();
-        azioni.put("1", this::cercaPerId);
-        azioni.put("2", this::cercaPerCodiceFiscale);
-        azioni.put("3", this::cercaPerSeriale);
-        azioni.put("4", this::cercaPerStato);
+        azioni.put("1", () -> io.cercaSchedaPerId(schedaService));
+        azioni.put("2", () -> io.cercaSchedePerCodiceFiscale(schedaService));
+        azioni.put("3", () -> io.cercaSchedePerSeriale(schedaService));
+        azioni.put("4", () -> io.cercaSchedePerStato(schedaService));
+        azioni.put("5", () -> io.stampaInventario(magazzinoService.consultaInventario()));
         return azioni;
     }
 
     private void stampaMenuConsultazione() {
         PrintStream out = io.output();
         out.println();
-        out.println("-- Consultazione schede --");
+        out.println("-- Consultazione schede e inventario --");
         out.println("1. Cerca per ID scheda");
         out.println("2. Cerca per codice fiscale cliente");
         out.println("3. Cerca per seriale dispositivo");
         out.println("4. Cerca per stato");
+        out.println("5. Consulta inventario ricambi");
         out.println("0. Torna al menu tecnico");
-    }
-
-    private void cercaPerId() {
-        Integer idScheda = io.leggiIntero("ID scheda: ");
-        if (idScheda == null) {
-            return;
-        }
-        io.stampaDettaglioScheda(schedaService.cercaPerId(idScheda));
-    }
-
-    private void cercaPerCodiceFiscale() {
-        String cf = io.leggiRiga("Codice fiscale cliente: ");
-        if (cf == null) {
-            return;
-        }
-        io.stampaElencoSchede(schedaService.cercaPerCodiceFiscale(cf));
-    }
-
-    private void cercaPerSeriale() {
-        String seriale = io.leggiRiga("Seriale dispositivo: ");
-        if (seriale == null) {
-            return;
-        }
-        io.stampaElencoSchede(schedaService.cercaPerSeriale(seriale));
-    }
-
-    private void cercaPerStato() {
-        io.output().println("Stati disponibili:");
-        StatoScheda stato = io.leggiEnum("Stato (numero o nome): ", StatoScheda.values(), "stato scheda");
-        if (stato == null) {
-            return;
-        }
-        io.stampaElencoSchede(schedaService.cercaPerStato(stato));
     }
 }

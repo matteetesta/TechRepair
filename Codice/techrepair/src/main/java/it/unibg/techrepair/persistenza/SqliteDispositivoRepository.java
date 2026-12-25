@@ -48,7 +48,7 @@ public class SqliteDispositivoRepository implements DispositivoRepository {
         return dbManager.eseguiInLettura("Errore durante la ricerca del dispositivo per seriale", conn -> {
             Dispositivo dispositivo;
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, seriale);
+                ps.setString(1, seriale.trim());
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) {
                         return null;
@@ -70,7 +70,7 @@ public class SqliteDispositivoRepository implements DispositivoRepository {
         String sql = "SELECT 1 FROM dispositivo WHERE seriale = ? LIMIT 1";
         return dbManager.eseguiInLettura("Errore durante il controllo di esistenza del seriale", conn -> {
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, seriale);
+                ps.setString(1, seriale.trim());
                 try (ResultSet rs = ps.executeQuery()) {
                     return rs.next();
                 }

@@ -7,6 +7,7 @@ import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Savepoint;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
@@ -78,7 +79,7 @@ public final class DatabaseManager implements AutoCloseable {
     }
 
     private static Path validaEPuliziaPercorsoRelativo(String percorso) {
-        if (haPrefissoAssoluto(percorso)) {
+        if (haPrefissoNonRelativoOUri(percorso)) {
             throw new IllegalArgumentException("Il percorso del database deve essere relativo: " + percorso);
         }
         Path path = Paths.get(percorso);
@@ -87,11 +88,40 @@ public final class DatabaseManager implements AutoCloseable {
             throw new IllegalArgumentException(
                     "Il percorso del database deve essere relativo e interno alla directory di lavoro: " + percorso);
         }
-        return path;
+        validaNessunSymlinkEsterno(normalized);
+        return normalized;
     }
 
-    private static boolean haPrefissoAssoluto(String percorso) {
-        return percorso.startsWith("/") || percorso.startsWith("\\") || percorso.matches("^[A-Za-z]:.*");
+    private static boolean haPrefissoNonRelativoOUri(String percorso) {
+        return percorso.startsWith("/")
+                || percorso.startsWith("\\")
+                || percorso.startsWith(":")
+                || percorso.startsWith("file:")
+                || percorso.contains("?")
+                || percorso.contains("#")
+                || percorso.matches("^[A-Za-z]:.*");
+    }
+
+    private static void validaNessunSymlinkEsterno(Path normalized) {
+        try {
+            Path baseReale = Paths.get("").toAbsolutePath().toRealPath();
+            Path candidato = baseReale.resolve(normalized);
+            Path esistente = trovaAntenatoEsistente(candidato);
+            if (esistente != null && !esistente.toRealPath().startsWith(baseReale)) {
+                throw new IllegalArgumentException(
+                        "Il percorso del database esce dalla directory di lavoro tramite link simbolico: " + normalized);
+            }
+        } catch (IOException e) {
+            throw new PersistenzaException("Impossibile verificare il percorso del database: " + normalized, e);
+        }
+    }
+
+    private static Path trovaAntenatoEsistente(Path path) {
+        Path corrente = path;
+        while (corrente != null && !Files.exists(corrente)) {
+            corrente = corrente.getParent();
+        }
+        return corrente;
     }
 
     private static void creaCartellaPadre(Path parent) {
@@ -137,21 +167,27 @@ public final class DatabaseManager implements AutoCloseable {
             Connection conn = openOrReuseConnection();
             boolean ownTransaction = conn.getAutoCommit();
             List<Runnable> targetActions = iniziaTransazione(conn, ownTransaction);
+            int actionsBefore = targetActions.size();
+            Savepoint savepoint = ownTransaction ? null : conn.setSavepoint();
+            boolean committed = false;
             Throwable primaryFailure = null;
             try {
                 work.execute(conn, targetActions);
                 if (ownTransaction) {
                     conn.commit();
+                    committed = true;
+                } else {
+                    rilasciaSavepoint(conn, savepoint);
                 }
             } catch (SQLException | RuntimeException | Error e) {
                 primaryFailure = e;
-                gestisciFallimentoTransazione(conn, ownTransaction, e);
+                gestisciFallimentoTransazione(conn, ownTransaction, savepoint, targetActions, actionsBefore, e);
                 throw e;
             } finally {
                 ripristinaAutoCommit(conn, ownTransaction, primaryFailure);
-            }
-            if (ownTransaction) {
-                eseguiAzioniPostCommit();
+                if (committed) {
+                    eseguiAzioniPostCommit();
+                }
             }
         } catch (SQLException e) {
             throw new PersistenzaException(contestoErrore, e);
@@ -166,15 +202,41 @@ public final class DatabaseManager implements AutoCloseable {
         return activePostCommitActions != null ? activePostCommitActions : new ArrayList<>();
     }
 
-    private void gestisciFallimentoTransazione(Connection conn, boolean ownTransaction, Throwable errore) {
-        if (!ownTransaction) {
+    private static void rilasciaSavepoint(Connection conn, Savepoint savepoint) throws SQLException {
+        if (savepoint != null) {
+            conn.releaseSavepoint(savepoint);
+        }
+    }
+
+    private void gestisciFallimentoTransazione(
+            Connection conn,
+            boolean ownTransaction,
+            Savepoint savepoint,
+            List<Runnable> targetActions,
+            int actionsBefore,
+            Throwable errore) {
+        if (ownTransaction) {
+            activePostCommitActions = null;
+            try {
+                conn.rollback();
+            } catch (SQLException rollbackEx) {
+                errore.addSuppressed(rollbackEx);
+            }
             return;
         }
-        activePostCommitActions = null;
-        try {
-            conn.rollback();
-        } catch (SQLException rollbackEx) {
-            errore.addSuppressed(rollbackEx);
+        troncaAzioni(targetActions, actionsBefore);
+        if (savepoint != null) {
+            try {
+                conn.rollback(savepoint);
+            } catch (SQLException rollbackEx) {
+                errore.addSuppressed(rollbackEx);
+            }
+        }
+    }
+
+    private static void troncaAzioni(List<Runnable> actions, int size) {
+        while (actions.size() > size) {
+            actions.remove(actions.size() - 1);
         }
     }
 
@@ -200,8 +262,20 @@ public final class DatabaseManager implements AutoCloseable {
         if (toRun == null) {
             return;
         }
+        RuntimeException primaEccezione = null;
         for (Runnable action : toRun) {
-            action.run();
+            try {
+                action.run();
+            } catch (RuntimeException e) {
+                if (primaEccezione == null) {
+                    primaEccezione = e;
+                } else {
+                    primaEccezione.addSuppressed(e);
+                }
+            }
+        }
+        if (primaEccezione != null) {
+            throw primaEccezione;
         }
     }
 
@@ -219,6 +293,7 @@ public final class DatabaseManager implements AutoCloseable {
             try {
                 try (Statement st = conn.createStatement()) {
                     st.execute("PRAGMA foreign_keys = ON");
+                    st.execute("PRAGMA busy_timeout = 5000");
                 }
                 creaSchema(conn);
                 sharedConnection = conn;
@@ -257,10 +332,11 @@ public final class DatabaseManager implements AutoCloseable {
                     CREATE TABLE IF NOT EXISTS ricambio (
                         codice_ricambio TEXT PRIMARY KEY,
                         nome TEXT NOT NULL,
-                        qualita TEXT NOT NULL,
-                        prezzo_centesimi INTEGER NOT NULL,
-                        giacenza INTEGER NOT NULL,
-                        reperibilita TEXT NOT NULL
+                        qualita TEXT NOT NULL CHECK (qualita IN ('ORIGINALE', 'COMPATIBILE')),
+                        prezzo_centesimi INTEGER NOT NULL CHECK (prezzo_centesimi > 0),
+                        giacenza INTEGER NOT NULL CHECK (giacenza >= 0),
+                        reperibilita TEXT NOT NULL CHECK (reperibilita IN ('DISPONIBILE', 'DA_VERIFICARE', 'ORDINABILE', 'FUORI_PRODUZIONE')),
+                        CHECK ((giacenza > 0 AND reperibilita = 'DISPONIBILE') OR (giacenza = 0 AND reperibilita <> 'DISPONIBILE'))
                     )""");
             st.execute("""
                     CREATE TABLE IF NOT EXISTS scheda_riparazione (
@@ -270,13 +346,19 @@ public final class DatabaseManager implements AutoCloseable {
                         data_chiusura TEXT,
                         guasto_dichiarato TEXT NOT NULL,
                         diagnosi_tecnica TEXT,
-                        stato_corrente TEXT NOT NULL
+                        stato_corrente TEXT NOT NULL CHECK (stato_corrente IN (
+                            'ACCETTATA', 'IN_DIAGNOSI', 'IN_VERIFICA_MAGAZZINO',
+                            'IN_ATTESA_APPROVAZIONE', 'IN_ATTESA_RICAMBI', 'IN_RIPARAZIONE',
+                            'RIPARATA', 'ANNULLATA', 'NON_RIPARABILE', 'CHIUSA'))
                     )""");
             st.execute("""
                     CREATE TABLE IF NOT EXISTS cambio_stato (
                         id_cambio INTEGER PRIMARY KEY AUTOINCREMENT,
                         id_scheda INTEGER NOT NULL REFERENCES scheda_riparazione(id_scheda) ON DELETE CASCADE,
-                        stato TEXT NOT NULL,
+                        stato TEXT NOT NULL CHECK (stato IN (
+                            'ACCETTATA', 'IN_DIAGNOSI', 'IN_VERIFICA_MAGAZZINO',
+                            'IN_ATTESA_APPROVAZIONE', 'IN_ATTESA_RICAMBI', 'IN_RIPARAZIONE',
+                            'RIPARATA', 'ANNULLATA', 'NON_RIPARABILE', 'CHIUSA')),
                         data_cambio TEXT NOT NULL
                     )""");
             st.execute("""
@@ -284,23 +366,23 @@ public final class DatabaseManager implements AutoCloseable {
                         id_pagamento INTEGER PRIMARY KEY AUTOINCREMENT,
                         id_scheda INTEGER NOT NULL REFERENCES scheda_riparazione(id_scheda) ON DELETE CASCADE,
                         importo_centesimi INTEGER NOT NULL,
-                        tipo TEXT NOT NULL,
+                        tipo TEXT NOT NULL CHECK (tipo IN ('DIAGNOSI_INIZIALE', 'SALDO_FINALE', 'RIMBORSO')),
                         data_pagamento TEXT NOT NULL
                     )""");
             st.execute("""
                     CREATE TABLE IF NOT EXISTS preventivo (
                         id_preventivo INTEGER PRIMARY KEY AUTOINCREMENT,
                         id_scheda INTEGER NOT NULL UNIQUE REFERENCES scheda_riparazione(id_scheda) ON DELETE CASCADE,
-                        stato_preventivo TEXT NOT NULL,
+                        stato_preventivo TEXT NOT NULL CHECK (stato_preventivo IN ('BOZZA', 'INVIATO', 'APPROVATO', 'RIFIUTATO')),
                         data_invio TEXT,
                         data_decisione TEXT,
-                        costo_manodopera_centesimi INTEGER NOT NULL
+                        costo_manodopera_centesimi INTEGER NOT NULL CHECK (costo_manodopera_centesimi >= 0)
                     )""");
             st.execute("""
                     CREATE TABLE IF NOT EXISTS voce_ricambio (
                         id_preventivo INTEGER NOT NULL REFERENCES preventivo(id_preventivo) ON DELETE CASCADE,
                         codice_ricambio TEXT NOT NULL REFERENCES ricambio(codice_ricambio),
-                        stato TEXT NOT NULL,
+                        stato TEXT NOT NULL CHECK (stato IN ('IMPEGNATO', 'DA_ORDINARE')),
                         PRIMARY KEY (id_preventivo, codice_ricambio)
                     )""");
             st.execute("""
@@ -309,7 +391,7 @@ public final class DatabaseManager implements AutoCloseable {
                         id_scheda INTEGER NOT NULL UNIQUE REFERENCES scheda_riparazione(id_scheda) ON DELETE CASCADE,
                         data_ordine TEXT NOT NULL,
                         data_ricezione TEXT,
-                        stato_ordine TEXT NOT NULL
+                        stato_ordine TEXT NOT NULL CHECK (stato_ordine IN ('IN_CORSO', 'RICEVUTO'))
                     )""");
             st.execute("""
                     CREATE TABLE IF NOT EXISTS ordine_ricambio (
@@ -317,7 +399,20 @@ public final class DatabaseManager implements AutoCloseable {
                         codice_ricambio TEXT NOT NULL REFERENCES ricambio(codice_ricambio),
                         PRIMARY KEY (id_ordine, codice_ricambio)
                     )""");
+            creaIndici(st);
         }
+    }
+
+    private static void creaIndici(Statement st) throws SQLException {
+        st.execute("""
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_scheda_attiva_unica
+                ON scheda_riparazione(id_dispositivo)
+                WHERE stato_corrente <> 'CHIUSA'""");
+        st.execute("CREATE INDEX IF NOT EXISTS idx_dispositivo_cliente ON dispositivo(id_cliente)");
+        st.execute("CREATE INDEX IF NOT EXISTS idx_scheda_dispositivo ON scheda_riparazione(id_dispositivo)");
+        st.execute("CREATE INDEX IF NOT EXISTS idx_scheda_stato ON scheda_riparazione(stato_corrente)");
+        st.execute("CREATE INDEX IF NOT EXISTS idx_cambio_scheda ON cambio_stato(id_scheda)");
+        st.execute("CREATE INDEX IF NOT EXISTS idx_pagamento_scheda ON pagamento(id_scheda)");
     }
 
     boolean isInMemory() {
@@ -335,6 +430,7 @@ public final class DatabaseManager implements AutoCloseable {
                 throw new PersistenzaException("Errore durante la chiusura della connessione SQLite", e);
             } finally {
                 sharedConnection = null;
+                activePostCommitActions = null;
             }
         }
     }

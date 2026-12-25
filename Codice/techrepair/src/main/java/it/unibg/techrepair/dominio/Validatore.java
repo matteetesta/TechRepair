@@ -29,6 +29,11 @@ public final class Validatore {
     private static final int DECIMALI_IMPORTI = 2;
 
     /**
+     * Valore assoluto massimo ammesso per un importo monetario (evita overflow in centesimi su long).
+     */
+    private static final BigDecimal MAX_IMPORTO = new BigDecimal("999999999.99");
+
+    /**
      *
      */
     private Validatore() {
@@ -91,6 +96,7 @@ public final class Validatore {
             throw new DatiNonValidiException("Il prezzo unitario deve essere maggiore di 0,00 EUR.");
         }
         validaDecimali(prezzo, "prezzo unitario");
+        validaLimiteImporto(prezzo, "prezzo unitario");
     }
 
     /**
@@ -105,6 +111,18 @@ public final class Validatore {
             throw new DatiNonValidiException("Il costo di manodopera non puo' essere negativo.");
         }
         validaDecimali(costo, "costo di manodopera");
+        validaLimiteImporto(costo, "costo di manodopera");
+    }
+
+    /**
+     * Verifica che un importo monetario rientri nel limite rappresentabile in centesimi.
+     * @param importo
+     * @param campo
+     */
+    public static void validaLimiteImporto(BigDecimal importo, String campo) {
+        if (importo.abs().compareTo(MAX_IMPORTO) > 0) {
+            throw new DatiNonValidiException("Il " + campo + " supera il limite massimo consentito.");
+        }
     }
 
     /**

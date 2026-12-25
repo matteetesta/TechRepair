@@ -59,6 +59,11 @@ public class OrdineAcquisto {
         if (ricambiOrdinati == null || ricambiOrdinati.isEmpty()) {
             throw new OperazioneNonConsentitaException("Un ordine di acquisto deve contenere almeno un ricambio da ordinare.");
         }
+        for (Ricambio ricambio : ricambiOrdinati) {
+            if (ricambio == null) {
+                throw new DatiNonValidiException("I ricambi dell'ordine non possono contenere valori nulli.");
+            }
+        }
         this.ricambiOrdinati = new LinkedHashSet<>(ricambiOrdinati);
         this.statoOrdine = StatoOrdine.IN_CORSO;
     }

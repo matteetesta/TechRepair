@@ -7,6 +7,7 @@ import it.unibg.techrepair.dominio.DatiNonValidiException;
 import it.unibg.techrepair.dominio.Dispositivo;
 import it.unibg.techrepair.dominio.Validatore;
 
+import java.util.Locale;
 import java.util.Objects;
 
 import org.apache.logging.log4j.LogManager;
@@ -58,12 +59,17 @@ public class ClienteService {
      * @throws DatiNonValidiException se i dati non sono validi o il codice fiscale e' gia' registrato
      */
     public Cliente registraCliente(String nome, String cognome, String codiceFiscale, String telefono, String email) {
-        Cliente cliente = new Cliente(nome, cognome, codiceFiscale, telefono, email);
-        if (clienti.trovaPerCodiceFiscale(codiceFiscale) != null) {
-            throw new DatiNonValidiException("Il codice fiscale " + codiceFiscale + " e' gia' registrato.");
+        String nomeNorm = trimSeNonNullo(nome);
+        String cognomeNorm = trimSeNonNullo(cognome);
+        String cfNorm = codiceFiscale == null ? null : codiceFiscale.trim().toUpperCase(Locale.ROOT);
+        String telefonoNorm = trimSeNonNullo(telefono);
+        String emailNorm = trimSeNonNullo(email);
+        Cliente cliente = new Cliente(nomeNorm, cognomeNorm, cfNorm, telefonoNorm, emailNorm);
+        if (clienti.trovaPerCodiceFiscale(cfNorm) != null) {
+            throw new DatiNonValidiException("Il codice fiscale " + cfNorm + " e' gia' registrato.");
         }
         clienti.salva(cliente);
-        LOGGER.info("Registrato cliente {} (id {})", codiceFiscale, cliente.getIdCliente());
+        LOGGER.info("Registrato cliente {} (id {})", cfNorm, cliente.getIdCliente());
         return cliente;
     }
 
@@ -81,16 +87,23 @@ public class ClienteService {
         if (cliente == null) {
             throw new DatiNonValidiException("Il proprietario del dispositivo e' obbligatorio.");
         }
-        Validatore.validaObbligatorio(seriale, "seriale");
-        Validatore.validaObbligatorio(marca, "marca");
-        Validatore.validaObbligatorio(modello, "modello");
-        if (Boolean.TRUE.equals(dispositivi.esisteSeriale(seriale))) {
-            throw new DatiNonValidiException("Il seriale " + seriale + " e' gia' registrato.");
+        String serialeNorm = trimSeNonNullo(seriale);
+        String marcaNorm = trimSeNonNullo(marca);
+        String modelloNorm = trimSeNonNullo(modello);
+        Validatore.validaObbligatorio(serialeNorm, "seriale");
+        Validatore.validaObbligatorio(marcaNorm, "marca");
+        Validatore.validaObbligatorio(modelloNorm, "modello");
+        if (Boolean.TRUE.equals(dispositivi.esisteSeriale(serialeNorm))) {
+            throw new DatiNonValidiException("Il seriale " + serialeNorm + " e' gia' registrato.");
         }
-        Dispositivo dispositivo = new Dispositivo(seriale, marca, modello, cliente);
+        Dispositivo dispositivo = new Dispositivo(serialeNorm, marcaNorm, modelloNorm, cliente);
         dispositivi.salva(dispositivo);
-        LOGGER.info("Registrato dispositivo {} per il cliente {}", seriale, cliente.getCodiceFiscale());
+        LOGGER.info("Registrato dispositivo {} per il cliente {}", serialeNorm, cliente.getCodiceFiscale());
         return dispositivo;
+    }
+
+    private static String trimSeNonNullo(String valore) {
+        return valore == null ? null : valore.trim();
     }
 
 }
