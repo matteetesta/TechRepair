@@ -230,14 +230,26 @@ public class Preventivo {
 
     /**
      * BOZZA -> INVIATO. Solleva DatiNonValidiException se vociRicambio e' vuota e costoManodopera <= 0,00.
+     * Eventuali voci DA_ORDINARE il cui ricambio e' nel frattempo tornato disponibile (giacenza > 0)
+     * vengono impegnate (-1) e promosse a IMPEGNATO prima dell'invio.
      * @param data
      */
     public void invia(LocalDate data) {
         Objects.requireNonNull(data, "La data di invio e' obbligatoria.");
         verificaModificabile();
         verificaInviabile();
+        impegnaRicambiTornatiDisponibili();
         this.statoPreventivo = StatoPreventivo.INVIATO;
         this.dataInvio = data;
+    }
+
+    private void impegnaRicambiTornatiDisponibili() {
+        for (VoceRicambio voce : vociRicambio) {
+            if (!voce.isImpegnato() && voce.getRicambio().isDisponibile()) {
+                voce.getRicambio().impegna();
+                voce.segnaImpegnato();
+            }
+        }
     }
 
     /**

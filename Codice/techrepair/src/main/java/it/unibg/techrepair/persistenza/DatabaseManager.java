@@ -172,25 +172,43 @@ public final class DatabaseManager implements AutoCloseable {
             boolean committed = false;
             Throwable primaryFailure = null;
             try {
-                work.execute(conn, targetActions);
-                if (ownTransaction) {
-                    conn.commit();
-                    committed = true;
-                } else {
-                    rilasciaSavepoint(conn, savepoint);
+                try {
+                    work.execute(conn, targetActions);
+                    if (ownTransaction) {
+                        conn.commit();
+                        committed = true;
+                    } else {
+                        rilasciaSavepoint(conn, savepoint);
+                    }
+                } catch (SQLException | RuntimeException | Error e) {
+                    primaryFailure = e;
+                    gestisciFallimentoTransazione(conn, ownTransaction, savepoint, targetActions, actionsBefore, e);
+                    throw e;
+                } finally {
+                    ripristinaAutoCommit(conn, ownTransaction, primaryFailure);
                 }
             } catch (SQLException | RuntimeException | Error e) {
                 primaryFailure = e;
-                gestisciFallimentoTransazione(conn, ownTransaction, savepoint, targetActions, actionsBefore, e);
                 throw e;
             } finally {
-                ripristinaAutoCommit(conn, ownTransaction, primaryFailure);
                 if (committed) {
-                    eseguiAzioniPostCommit();
+                    eseguiAzioniPostCommitPreservandoErrore(primaryFailure);
                 }
             }
         } catch (SQLException e) {
             throw new PersistenzaException(contestoErrore, e);
+        }
+    }
+
+    private void eseguiAzioniPostCommitPreservandoErrore(Throwable errorePrecedente) {
+        try {
+            eseguiAzioniPostCommit();
+        } catch (RuntimeException callbackEx) {
+            if (errorePrecedente != null) {
+                errorePrecedente.addSuppressed(callbackEx);
+            } else {
+                throw callbackEx;
+            }
         }
     }
 
