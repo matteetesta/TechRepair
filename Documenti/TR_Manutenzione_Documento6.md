@@ -18,13 +18,13 @@ Gli interventi qui descritti sono di **manutenzione preventiva**: migliorano la 
 
 * Documento 4 (Design): limite di complessità ciclomatica di 10 per metodo (§4.2), misure (§4.3), classi generate (§4.6).
 * Documento 5 (Testing): suite di test.
-* `Codice/techrepair/METRICHE\_E\_COPERTURA.md`: metriche sul codice finale.
+* `Codice/techrepair/METRICHE\\\_E\\\_COPERTURA.md`: metriche sul codice finale.
 
 ## 2\. Che cosa ha motivato gli interventi
 
 Gli interventi nascono da due fonti:
 
-* **Misure sul codice.** Il 20/12/2026 (Documento 4, §4.3) cinque metodi superavano il limite di complessità ciclomatica di 10. Una complessità alta significa molti percorsi da capire e da provare: è il segnale tipico di un metodo che fa troppe cose (*cattivo odore* «metodo lungo»).
+* **Misure sul codice.** Il 20/12/2026 (Documento 4, §4.8) cinque metodi superavano il limite di complessità ciclomatica di 10. Una complessità alta significa molti percorsi da capire e da provare: è il segnale tipico di un metodo che fa troppe cose (*cattivo odore* «metodo lungo»).
 * **Residui della generazione da StarUML.** Il generatore produce codice che non compila, o che compila ma è inutile o fuorviante. È un piccolo **debito tecnico** che va saldato a mano, perché dopo la generazione la manutenzione avviene sul codice e non sul modello (Documento 4, AD-06).
 
 |Intervento|Dove|Tracciamento|
@@ -57,11 +57,11 @@ Nei frammenti che seguono `// ...` indica parti omesse.
 
 ```java
 Set<String> codiciDaOrdineRicevuto = new LinkedHashSet<>();
-if (ordineAcquisto != null \&\& Boolean.TRUE.equals(ordineAcquisto.isRicevuto())) {
-    for (Ricambio r : ordineAcquisto.getRicambiOrdinati()) { /\* ... \*/ }
+if (ordineAcquisto != null \\\&\\\& Boolean.TRUE.equals(ordineAcquisto.isRicevuto())) {
+    for (Ricambio r : ordineAcquisto.getRicambiOrdinati()) { /\\\* ... \\\*/ }
 }
 Set<String> ricambiGiaPresentiSuDb = new LinkedHashSet<>();
-for (VoceRicambio voce : preventivo.getVociRicambio()) { /\* if/else ... \*/ }
+for (VoceRicambio voce : preventivo.getVociRicambio()) { /\\\* if/else ... \\\*/ }
 
 if (nuovoIngressoInRilascioGlobale) {
     // ...
@@ -69,9 +69,9 @@ if (nuovoIngressoInRilascioGlobale) {
     for (VoceRicambio voce : preventivo.getVociRicambio()) {
         // ...
         if (voce.isImpegnato()
-                \&\& !vociPrecedenti.containsKey(codice)
-                \&\& !codiciDaOrdineRicevuto.contains(codice)
-                \&\& ricambiGiaPresentiSuDb.contains(codice)) {
+                \\\&\\\& !vociPrecedenti.containsKey(codice)
+                \\\&\\\& !codiciDaOrdineRicevuto.contains(codice)
+                \\\&\\\& ricambiGiaPresentiSuDb.contains(codice)) {
             impegnaRicambioAtomico(conn, codice);
         }
     }
@@ -90,7 +90,7 @@ boolean rilasciataInMemoria = contieneStatoRilascioGlobaleDaCambi(storicoAttuale
 Set<String> codiciDaOrdineRicevuto = estraiCodiciDaOrdineRicevuto(ordineAcquisto);
 Set<String> ricambiGiaPresentiSuDb = assicuraRicambiSuDb(conn, preventivo);
 
-if (rilasciataInMemoria \&\& !giaRilasciataSuDb) {
+if (rilasciataInMemoria \\\&\\\& !giaRilasciataSuDb) {
     Set<String> daRilasciare = estraiCodiciImpegnati(vociPrecedenti);
     if (!daRilasciare.isEmpty()) {
         rilasciaRicambi(conn, daRilasciare);
@@ -115,7 +115,7 @@ La condizione composta per riconoscere un nuovo impegno è diventata il metodo `
 ```java
 boolean prevAutoCommit = conn.getAutoCommit();
 boolean ownTransaction = prevAutoCommit;
-if (ownTransaction) { /\* apre la transazione \*/ }
+if (ownTransaction) { /\\\* apre la transazione \\\*/ }
 // ...
 try {
     work.execute(conn, targetActions);
@@ -129,9 +129,9 @@ try {
     }
     throw e;
 } finally {
-    if (ownTransaction) { /\* try/catch su setAutoCommit(true) \*/ }
+    if (ownTransaction) { /\\\* try/catch su setAutoCommit(true) \\\*/ }
 }
-if (ownTransaction) { /\* ciclo sulle azioni post-commit \*/ }
+if (ownTransaction) { /\\\* ciclo sulle azioni post-commit \\\*/ }
 ```
 
 **Dopo**
@@ -167,18 +167,18 @@ Ogni fase ha ora il suo metodo, e in tre casi la condizione diventa una clausola
 
 ```java
 Objects.requireNonNull(relativePathOrMemory, "Percorso database obbligatorio");
-if (relativePathOrMemory.isBlank() || /\* ... \*/) { throw /\* ... \*/; }
+if (relativePathOrMemory.isBlank() || /\\\* ... \\\*/) { throw /\\\* ... \\\*/; }
 if (":memory:".equals(relativePathOrMemory)) {
     // ...
 } else {
-    if (relativePathOrMemory.startsWith("/") || /\* ... \*/) { throw /\* ... \*/; }
+    if (relativePathOrMemory.startsWith("/") || /\\\* ... \\\*/) { throw /\\\* ... \\\*/; }
     Path path = Paths.get(relativePathOrMemory);
     Path normalized = path.normalize();
-    if (path.isAbsolute() || /\* altre tre condizioni \*/) { throw /\* ... \*/; }
+    if (path.isAbsolute() || /\\\* altre tre condizioni \\\*/) { throw /\\\* ... \\\*/; }
     Path parent = path.getParent();
     if (parent != null) {
         try { Files.createDirectories(parent); }
-        catch (IOException e) { throw /\* ... \*/; }
+        catch (IOException e) { throw /\\\* ... \\\*/; }
     }
     // ...
 }
@@ -194,7 +194,7 @@ if (":memory:".equals(relativePathOrMemory)) {
 } else {
     Path path = validaEPuliziaPercorsoRelativo(relativePathOrMemory);
     creaCartellaPadre(path.getParent());
-    this.jdbcUrl = "jdbc:sqlite:" + path.toString().replace('\\\\', '/');
+    this.jdbcUrl = "jdbc:sqlite:" + path.toString().replace('\\\\\\\\', '/');
     this.inMemory = false;
 }
 inizializzaConnessioneESchema();
@@ -208,18 +208,18 @@ inizializzaConnessioneESchema();
 
 ```java
 for (Ricambio ricambio : daRimuovere) {
-    if (!preventivo.contiene(ricambio)) { throw /\* ... \*/; }
+    if (!preventivo.contiene(ricambio)) { throw /\\\* ... \\\*/; }
 }
 boolean fuoriProduzione = false;
 for (Ricambio ricambio : daAggiungere) {
-    if (preventivo.contiene(ricambio) \&\& !daRimuovere.contains(ricambio)) { throw /\* ... \*/; }
+    if (preventivo.contiene(ricambio) \\\&\\\& !daRimuovere.contains(ricambio)) { throw /\\\* ... \\\*/; }
     fuoriProduzione = fuoriProduzione || ricambio.isFuoriProduzione();
 }
 if (!fuoriProduzione) {
-    int vociFinali = /\* ... \*/;
+    int vociFinali = /\\\* ... \\\*/;
     BigDecimal costoFinale = costoManodopera != null ? costoManodopera
             : preventivo.getCostoManodopera();
-    if (vociFinali == 0 \&\& costoFinale.signum() <= 0) { throw /\* ... \*/; }
+    if (vociFinali == 0 \\\&\\\& costoFinale.signum() <= 0) { throw /\\\* ... \\\*/; }
 }
 return fuoriProduzione;
 ```
@@ -245,7 +245,7 @@ return fuoriProduzione;
 ```java
 return switch (stato) {
     case ACCETTATA -> new AccettataState();
-    case IN\_DIAGNOSI -> new InDiagnosiState();
+    case IN\\\_DIAGNOSI -> new InDiagnosiState();
     // ... altri otto rami
 };
 ```
@@ -253,12 +253,12 @@ return switch (stato) {
 **Dopo**
 
 ```java
-private static final Map<StatoScheda, Supplier<StatoSchedaState>> FACTORY\_STATI =
+private static final Map<StatoScheda, Supplier<StatoSchedaState>> FACTORY\\\_STATI =
         creaFactoryStati();   // EnumMap: stato -> costruttore
 
 public static StatoSchedaState daStato(StatoScheda stato) {
     Objects.requireNonNull(stato, "Lo stato da ricostruire e' obbligatorio.");
-    Supplier<StatoSchedaState> factory = FACTORY\_STATI.get(stato);
+    Supplier<StatoSchedaState> factory = FACTORY\\\_STATI.get(stato);
     if (factory == null) {
         throw new IllegalArgumentException("Stato scheda non supportato: " + stato);
     }
@@ -276,7 +276,7 @@ Questo primo passaggio serviva soprattutto a far compilare il codice generato.
 
 |Intervento|Motivo|
 |-|-|
-|`import java.io.\*` e `java.util.\*` sostituiti da import espliciti|I tipi realmente usati non erano importati|
+|`import java.io.\\\*` e `java.util.\\\*` sostituiti da import espliciti|I tipi realmente usati non erano importati|
 |Rimossi il metodo `aggiorna` duplicato in `NotificaClienteObserver`, le dichiarazioni `abstract getStato()` ripetute negli stati e i costruttori doppi di `Preventivo` e `Validatore`|Dichiarazioni duplicate o astratte in classi concrete: errori di compilazione|
 |Rimosso il campo `totaleCalcolato` di `Preventivo`|Attributo derivato: un valore salvato può divergere da `calcolaTotale()`|
 |Aggiunti `@Override`, `final` sul logger e `serialVersionUID`|Controlli del compilatore e dichiarazioni mancanti|
@@ -284,14 +284,14 @@ Questo primo passaggio serviva soprattutto a far compilare il codice generato.
 **Prima** (`NotificaClienteObserver`)
 
 ```java
-import java.io.\*;
-import java.util.\*;
+import java.io.\\\*;
+import java.util.\\\*;
 // ...
 private static Logger LOGGER = LogManager.getLogger(NotificaClienteObserver.class);
 
-public void aggiorna(SchedaRiparazione scheda, EventoScheda evento) { /\* TODO \*/ }
+public void aggiorna(SchedaRiparazione scheda, EventoScheda evento) { /\\\* TODO \\\*/ }
 // ...
-public void aggiorna(SchedaRiparazione scheda, EventoScheda evento) { /\* TODO \*/ }
+public void aggiorna(SchedaRiparazione scheda, EventoScheda evento) { /\\\* TODO \\\*/ }
 ```
 
 **Dopo**
@@ -303,7 +303,7 @@ import org.apache.logging.log4j.Logger;
 private static final Logger LOGGER = LogManager.getLogger(NotificaClienteObserver.class);
 
 @Override
-public void aggiorna(SchedaRiparazione scheda, EventoScheda evento) { /\* TODO \*/ }
+public void aggiorna(SchedaRiparazione scheda, EventoScheda evento) { /\\\* TODO \\\*/ }
 ```
 
 I `TODO` sono stati sostituiti dai corpi dei metodi nelle fasi di implementazione successive.
@@ -315,15 +315,15 @@ I `TODO` sono stati sostituiti dai corpi dei metodi nelle fasi di implementazion
 **Prima** (`SchedaService`; lo stesso schema negli altri tre)
 
 ```java
-/\*\*
- \* Default constructor
- \*/
+/\\\*\\\*
+ \\\* Default constructor
+ \\\*/
 public SchedaService() {
 }
 
-/\*\*
- \*
- \*/
+/\\\*\\\*
+ \\\*
+ \\\*/
 private SchedaRepository schede;
 // ... lo stesso per osservatore e dispositivi
 ```
@@ -346,7 +346,7 @@ Il modello StarUML non richiede modifiche: nei quattro servizi contiene solo il 
 
 ```java
 MenuPrincipale menu = App.creaMenuPrincipale(
-        new Scanner(in, StandardCharsets.UTF\_8), out,
+        new Scanner(in, StandardCharsets.UTF\\\_8), out,
         new ClienteService(), new SchedaService(),
         new PreventivoService(), new MagazzinoService());
 menu.avvia();
@@ -356,7 +356,7 @@ menu.avvia();
 
 ```java
 try (App.ContestoApplicazione contesto = App.creaApplicazione(
-        ":memory:", new Scanner(in, StandardCharsets.UTF\_8), out)) {
+        ":memory:", new Scanner(in, StandardCharsets.UTF\\\_8), out)) {
     contesto.getMenuPrincipale().avvia();
 }
 ```
@@ -364,7 +364,7 @@ try (App.ContestoApplicazione contesto = App.creaApplicazione(
 ## 5\. Verifica
 
 * **Comportamento invariato:** il refactoring e la pulizia sono stati verificati con la suite descritta nel Documento 5. L'unico test modificato è quello del §4.3, per il motivo indicato.
-* **Obiettivo raggiunto:** nessun metodo supera CC 10, come confermato sul codice finale da JaCoCo e CK (`METRICHE\_E\_COPERTURA.md`).
+* **Obiettivo raggiunto:** nessun metodo supera CC 10, come confermato sul codice finale da JaCoCo e CK (`METRICHE\\\_E\\\_COPERTURA.md`).
 * **Revisione:** le modifiche sono state sviluppate su un branch dedicato e integrate in `main` con la PR #74.
 
 ## 6\. Modifiche successive agli stessi metodi
